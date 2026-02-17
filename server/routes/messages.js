@@ -26,7 +26,7 @@ router.post('/', auth, async (req, res) => {
         res.json(populatedMessage);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -50,7 +50,7 @@ router.get('/:userId', auth, async (req, res) => {
         res.json(messages);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -72,7 +72,7 @@ router.get('/conversations/list', auth, async (req, res) => {
         res.json(users);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 

@@ -34,12 +34,29 @@ app.use('/api/posts', require('./routes/posts'));
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/users', require('./routes/users'));
 
-// Redirect all other routes to index.html (SPA feel) - Skip API routes
+// 404 Handler for API routes (always JSON)
+app.use('/api', (req, res) => {
+    res.status(404).json({ msg: `API route not found: ${req.method} ${req.originalUrl}` });
+});
+
+// Redirect all other routes to index.html (SPA feel)
 app.get('*', (req, res) => {
-    if (req.path.startsWith('/api')) {
-        return res.status(404).json({ msg: 'API route not found' });
-    }
     res.sendFile(path.resolve(__dirname, '../public', 'index.html'));
+});
+
+// Global Error Handler (CRITICAL for preventing HTML error pages)
+app.use((err, req, res, next) => {
+    console.error('SERVER ERROR HANDLER:', err.stack);
+
+    // Handle Multer errors specifically
+    if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ msg: 'File too large (max 5MB)' });
+    }
+
+    res.status(err.status || 500).json({
+        msg: 'Internal Server Error',
+        error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
 });
 
 const PORT = process.env.PORT || 8080;

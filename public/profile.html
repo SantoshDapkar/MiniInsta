@@ -21,6 +21,16 @@
             <!-- Desktop Navigation -->
             <div class="desktop-only d-none d-md-block">
                 <ul class="navbar-nav align-items-center">
+                    <li class="nav-item me-2">
+                        <div id="themeToggle" class="theme-toggle-btn">
+                            <i class="bi bi-moon-fill"></i>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#createPostModal">
+                            <i class="bi bi-plus-square fs-5"></i>
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link" href="/chat.html"><i class="bi bi-chat-dots fs-5"></i></a>
                     </li>
@@ -35,6 +45,12 @@
 
             <!-- Mobile Top Controls -->
             <div class="mobile-only d-md-none d-flex align-items-center">
+                <div id="themeToggleMobile" class="theme-toggle-btn me-2">
+                    <i class="bi bi-moon-fill"></i>
+                </div>
+                <a class="nav-link me-3" href="#" data-bs-toggle="modal" data-bs-target="#createPostModal">
+                    <i class="bi bi-plus-square fs-4"></i>
+                </a>
                 <a class="nav-link" href="/chat.html">
                     <i class="bi bi-chat-dots fs-4"></i>
                 </a>
@@ -51,77 +67,154 @@
         <a href="#" class="active"><i class="bi bi-person-circle text-primary"></i></a>
     </div>
 
-    <div class="container mt-5">
-        <div class="row justify-content-center">
-            <div class="col-md-8">
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-body text-center p-5">
-                        <img src="" id="profilePic" class="rounded-circle border border-4 border-white mb-3 shadow"
-                            style="width: 150px; height: 150px; object-fit: cover;">
-                        <h2 id="profileUsername" class="fw-bold mb-1"></h2>
-                        <p id="profileBio" class="text-muted mb-4 px-lg-5"></p>
+    <div class="container mt-4 pt-md-4">
+        <!-- Profile Header Section -->
+        <div class="profile-header-section mb-5">
+            <div class="row align-items-center">
+                <div class="col-4 col-md-3 text-center">
+                    <div class="profile-img-wrapper">
+                        <img src="" id="profilePic" class="rounded-circle border"
+                            style="width: 100%; max-width: 150px; aspect-ratio: 1/1; object-fit: cover;">
+                    </div>
+                </div>
+                <div class="col-8 col-md-9">
+                    <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-4 mb-4">
+                        <h2 id="profileUsername" class="profile-username mb-0"></h2>
+                        <div id="profileActions" class="d-flex gap-2">
+                            <!-- JS injected buttons -->
+                        </div>
+                    </div>
 
-                        <div class="d-flex justify-content-center gap-4 mb-4">
-                            <div class="text-center" style="cursor:pointer" onclick="showUserList('followers')">
-                                <h4 id="followerCount" class="fw-bold mb-0">0</h4>
-                                <small class="text-muted">Followers</small>
-                            </div>
-                            <div class="text-center" style="cursor:pointer" onclick="showUserList('following')">
-                                <h4 id="followingCount" class="fw-bold mb-0">0</h4>
-                                <small class="text-muted">Following</small>
-                            </div>
+                    <div class="d-none d-md-flex gap-5 mb-4">
+                        <div class="profile-stat-item"><span class="profile-stat-count" id="postCount">0</span> posts
+                        </div>
+                        <div class="profile-stat-item" style="cursor:pointer" onclick="showUserList('followers')"><span
+                                class="profile-stat-count" id="followerCount">0</span> followers</div>
+                        <div class="profile-stat-item" style="cursor:pointer" onclick="showUserList('following')"><span
+                                class="profile-stat-count" id="followingCount">0</span> following</div>
+                    </div>
+
+                    <div class="profile-bio">
+                        <p id="profileBio" class="mb-0 fw-bold" style="font-size: 14px; color: var(--text-primary);">
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Stats Section -->
+        <div class="d-flex d-md-none justify-content-around py-3 border-top border-bottom mb-3 text-center small">
+            <div>
+                <div class="fw-bold" id="postCountMobile">0</div>
+                <div class="text-muted">posts</div>
+            </div>
+            <div onclick="showUserList('followers')">
+                <div class="fw-bold" id="followerCountMobile">0</div>
+                <div class="text-muted">followers</div>
+            </div>
+            <div onclick="showUserList('following')">
+                <div class="fw-bold" id="followingCountMobile">0</div>
+                <div class="text-muted">following</div>
+            </div>
+        </div>
+
+        <!-- Posts Tab Section -->
+        <div class="profile-tabs mt-4">
+            <div class="profile-tab active px-2">
+                <i class="bi bi-grid-3x3 me-2"></i> POSTS
+            </div>
+            <div class="profile-tab px-2 opacity-50">
+                <i class="bi bi-play-btn me-2"></i> REELS
+            </div>
+            <div class="profile-tab px-2 opacity-50">
+                <i class="bi bi-person-square me-2"></i> TAGGED
+            </div>
+        </div>
+
+        <!-- Grid Section -->
+        <div id="userPosts" class="profile-posts-grid pt-3">
+            <!-- User's posts loaded here -->
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal (Compact Redesign) -->
+    <!-- Edit Profile Modal (Instagram Minimal) -->
+    <div class="modal fade" id="editProfileModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content edit-modal-premium">
+                <!-- Header -->
+                <div class="edit-profile-header">
+                    <div style="width: 20px;"></div> <!-- Spacer -->
+                    <h5 class="edit-profile-title">Edit Profile</h5>
+                    <button type="button" class="btn-close-custom" data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <div class="modal-body compact-body">
+                    <!-- Profile Picture Section -->
+                    <div class="edit-section">
+                        <div class="profile-pic-container-minimal">
+                            <img id="editProfilePreview" src="" class="profile-pic-minimal">
+                            <input type="file" id="profilePicFile" class="d-none" accept="image/*">
+                            <button class="btn-change-photo-text"
+                                onclick="document.getElementById('profilePicFile').click()">
+                                Change Profile Photo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inputs Section -->
+                    <div class="edit-section">
+                        <div class="input-minimal-group">
+                            <label for="editUsername" class="label-minimal">Username</label>
+                            <input type="text" id="editUsername" class="input-minimal" placeholder="Username">
                         </div>
 
-                        <div id="profileActions">
-                            <!-- Follow/Edit button will appear here -->
+                        <div class="input-minimal-group mb-0">
+                            <label for="editBio" class="label-minimal">Bio</label>
+                            <textarea id="editBio" class="input-minimal" placeholder="Write a short bio..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone Section -->
+                    <div class="edit-section" style="border-bottom: none;">
+                        <div class="danger-section">
+                            <p class="danger-text-small">Danger Zone</p>
+                            <button class="btn-delete-minimal" data-bs-toggle="modal"
+                                data-bs-target="#deleteAccountModal">
+                                Delete Account
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="row pt-4 border-top">
-                    <div class="col-12 text-center mb-4">
-                        <small class="text-muted fw-bold text-uppercase" style="letter-spacing: 1px;">
-                            <i class="bi bi-grid-3x3 me-2"></i>Posts
-                        </small>
-                    </div>
-                </div>
-                <div id="userPosts" class="profile-posts-grid">
-                    <!-- User's posts will be loaded here as grid items -->
+                <!-- Footer -->
+                <div class="edit-footer">
+                    <button id="saveProfileBtn" class="btn-save-instagram">
+                        Save Changes
+                    </button>
                 </div>
             </div>
         </div>
     </div>
+    </div>
 
-    <!-- Edit Profile Modal -->
-    <div class="modal fade" id="editProfileModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-header border-bottom">
-                    <h6 class="modal-title w-100 text-center fw-bold">Edit Profile</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div class="text-center mb-4 position-relative">
-                        <img id="editProfilePreview" src="" class="rounded-circle shadow-sm border"
-                            style="width: 120px; height: 120px; object-fit: cover;">
-                        <div class="mt-2">
-                            <input type="file" id="profilePicFile" class="d-none" accept="image/*">
-                            <button class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                                onclick="document.getElementById('profilePicFile').click()">
-                                Change Photo
-                            </button>
-                        </div>
+    <!-- Delete Account Confirmation Modal -->
+    <div class="modal fade" id="deleteAccountModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-exclamation-triangle text-danger fs-1 mb-3 d-block"></i>
+                    <h5 class="fw-bold mb-3">Delete Account?</h5>
+                    <p class="delete-modal-desc small mb-4">Are you sure you want to permanently delete your account?
+                        This
+                        action cannot be undone.</p>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-danger rounded-pill fw-bold" id="confirmDeleteAccountBtn">Permanently
+                            Delete</button>
+                        <button class="btn btn-light rounded-pill fw-bold" data-bs-dismiss="modal">Cancel</button>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-muted">Bio</label>
-                        <textarea id="editBio" class="form-control border-0 bg-light p-3" rows="3"
-                            placeholder="Tell us about yourself..."
-                            style="resize: none; border-radius: 12px;"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 p-4 pt-0">
-                    <button id="saveProfileBtn" class="btn btn-primary w-100 rounded-pill fw-bold py-2">Save
-                        Changes</button>
                 </div>
             </div>
         </div>
@@ -144,6 +237,43 @@
         </div>
     </div>
 
+    <!-- Create Post Modal -->
+    <div class="modal fade create-post-modal" id="createPostModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h6 class="modal-title w-100 text-center fw-bold">Create New Post</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="p-3">
+                        <div class="d-flex align-items-center mb-3">
+                            <img src="" class="rounded-circle me-3 my-avatar" width="32" height="32"
+                                style="object-fit: cover;">
+                            <span class="fw-bold" id="currentUsername"></span>
+                        </div>
+                        <textarea id="postContent" class="form-control border-0 p-0 mb-3" rows="4"
+                            placeholder="Write a caption..." style="resize: none;"></textarea>
+                        <div id="imagePreview" class="mb-3 d-none text-center bg-light rounded"
+                            style="min-height: 200px; display: flex; align-items: center; justify-content: center; border: 1px dashed #dbdbdb;">
+                            <img id="previewImg" src="" style="max-height: 300px; max-width: 100%; border-radius: 8px;">
+                        </div>
+                        <div class="d-flex justify-content-center">
+                            <input type="file" id="postImageFile" class="d-none" accept="image/*">
+                            <button class="btn btn-outline-primary rounded-pill px-4"
+                                onclick="document.getElementById('postImageFile').click()">
+                                <i class="bi bi-camera me-2"></i>Select Photo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button id="submitPost" class="btn btn-primary w-100 rounded-pill fw-bold">Share</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Post Detail Modal (Instagram Style) -->
     <div class="modal fade post-detail-modal" id="postDetailModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -156,7 +286,17 @@
         </div>
     </div>
 
+    <!-- Footer -->
+    <footer class="site-footer">
+        <p class="footer-text">
+            © 2026 MiniInsta. Designed & Developed by
+            <a href="https://github.com/SantoshDapkar" target="_blank" rel="noopener noreferrer"
+                class="footer-link">Santosh Dapkar</a>.
+        </p>
+    </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/toast.js"></script>
     <script src="/js/app.js"></script>
 </body>
 

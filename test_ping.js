@@ -1,0 +1,18 @@
+const http = require('http');
+
+const options = {
+    hostname: 'localhost',
+    port: 3000,
+    path: '/ping',
+    method: 'GET'
+};
+
+const req = http.request(options, (res) => {
+    console.log(`STATUS: ${res.statusCode}`);
+    let data = '';
+    res.on('data', (d) => { data += d; });
+    res.on('end', () => { console.log('DATA:', data); });
+});
+
+req.on('error', (e) => { console.error(`problem: ${e.message}`); });
+req.end();

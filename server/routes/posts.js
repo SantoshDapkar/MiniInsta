@@ -23,7 +23,7 @@ router.post('/', [auth, upload.single('image')], async (req, res) => {
         res.json(populatedPost);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -35,7 +35,7 @@ router.get('/', async (req, res) => {
         res.json(posts);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -49,7 +49,7 @@ router.get('/:id', async (req, res) => {
     } catch (err) {
         console.error(err.message);
         if (err.kind === 'ObjectId') return res.status(404).json({ msg: 'Post not found' });
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -77,7 +77,7 @@ router.put('/:id', [auth, upload.single('image')], async (req, res) => {
         res.json(post);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -103,7 +103,7 @@ router.delete('/:id', auth, async (req, res) => {
         res.json({ msg: 'Post and associated comments removed successfully' });
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -124,7 +124,7 @@ router.post('/:id/like', auth, async (req, res) => {
         res.json(post.likes);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -143,7 +143,7 @@ router.post('/:id/comment', auth, async (req, res) => {
         res.json(populatedComment);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -155,7 +155,7 @@ router.get('/:id/comments', async (req, res) => {
         res.json(comments);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -171,7 +171,7 @@ router.delete('/comment/:id', auth, async (req, res) => {
         res.json({ msg: 'Comment removed' });
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
@@ -183,7 +183,7 @@ router.get('/user/:userId', async (req, res) => {
         res.json(posts);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        res.status(500).json({ msg: 'Server Error' });
     }
 });
 
