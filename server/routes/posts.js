@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const jwt = require('jsonwebtoken');
 const auth = require('../middleware/auth');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
@@ -8,6 +9,18 @@ const upload = require('../middleware/upload');
 const fs = require('fs');
 const path = require('path');
 
+// Helper to get user ID from token without 401
+const getUserIdFromToken = (req) => {
+    const token = req.header('x-auth-token');
+    if (!token) return null;
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        return decoded.user.id;
+    } catch (err) {
+        return null;
+    }
+};
+
 // @route   POST /api/posts
 // @desc    Create a post
 router.post('/', [auth, upload.single('image')], async (req, res) => {
@@ -15,7 +28,7 @@ router.post('/', [auth, upload.single('image')], async (req, res) => {
         const newPost = new Post({
             user: req.user.id,
             content: req.body.content,
-            image: req.file ? `/uploads/${req.file.filename}` : (req.body.image || '')
+            image: req.file ? req.file.path : (req.body.image || '')
         });
 
         const post = await newPost.save();
@@ -28,11 +41,21 @@ router.post('/', [auth, upload.single('image')], async (req, res) => {
 });
 
 // @route   GET /api/posts
-// @desc    Get all posts
+// @desc    Get all posts (Only shows posts from the last 2 hours for Home Feed)
 router.get('/', async (req, res) => {
     try {
-        const posts = await Post.find().sort({ createdAt: -1 }).populate('user', 'username profilePic');
-        res.json(posts);
+        const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+        const posts = await Post.find({
+            createdAt: { $gte: twoHoursAgo }
+        }).sort({ createdAt: -1 }).populate('user', 'username profilePic');
+
+        // Add comment counts
+        const postsWithComments = await Promise.all(posts.map(async (p) => {
+            const commentCount = await Comment.countDocuments({ post: p._id });
+            return { ...p._doc, commentCount };
+        }));
+
+        res.json(postsWithComments);
     } catch (err) {
         console.error(err.message);
         res.status(500).json({ msg: 'Server Error' });
@@ -65,12 +88,13 @@ router.put('/:id', [auth, upload.single('image')], async (req, res) => {
         const updates = { content };
 
         if (req.file) {
-            // Delete old image if it exists
+            // Delete old image if it was local
             if (post.image && post.image.startsWith('/uploads/')) {
                 const oldPath = path.join(__dirname, '../../', post.image);
                 if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
             }
-            updates.image = `/uploads/${req.file.filename}`;
+            // For Cloudinary, we just use the new path
+            updates.image = req.file.path;
         }
 
         post = await Post.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true }).populate('user', 'username profilePic');
@@ -89,13 +113,15 @@ router.delete('/:id', auth, async (req, res) => {
         if (!post) return res.status(404).json({ msg: 'Post not found' });
         if (post.user.toString() !== req.user.id) return res.status(401).json({ msg: 'User not authorized' });
 
-        // Delete associated image file from disk if it exists
+        // Delete associated image file from disk if it was local
         if (post.image && post.image.startsWith('/uploads/')) {
             const filePath = path.join(__dirname, '../../', post.image);
             if (fs.existsSync(filePath)) {
                 fs.unlinkSync(filePath);
             }
         }
+        // If it was Cloudinary, we could optionally delete it here too using its public_id.
+        // For simplicity and since public_id isn't stored separately yet, we keep it.
 
         await Post.findByIdAndDelete(req.params.id);
         await Comment.deleteMany({ post: req.params.id });
@@ -176,11 +202,18 @@ router.delete('/comment/:id', auth, async (req, res) => {
 });
 
 // @route   GET /api/posts/user/:userId
-// @desc    Get all posts by a specific user
+// @desc    Get all posts by a specific user (Visitors can see all posts)
 router.get('/user/:userId', async (req, res) => {
     try {
         const posts = await Post.find({ user: req.params.userId }).sort({ createdAt: -1 }).populate('user', 'username profilePic');
-        res.json(posts);
+
+        // Dynamically add comment counts for grid display
+        const postsWithComments = await Promise.all(posts.map(async (p) => {
+            const commentCount = await Comment.countDocuments({ post: p._id });
+            return { ...p._doc, commentCount };
+        }));
+
+        res.json(postsWithComments);
     } catch (err) {
         console.error(err.message);
         res.status(500).json({ msg: 'Server Error' });

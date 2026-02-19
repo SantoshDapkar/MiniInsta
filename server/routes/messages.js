@@ -76,4 +76,28 @@ router.get('/conversations/list', auth, async (req, res) => {
     }
 });
 
+// @route   DELETE /api/messages/:id
+// @desc    Unsend (delete) a message
+router.delete('/:id', auth, async (req, res) => {
+    try {
+        const message = await Message.findById(req.params.id);
+
+        if (!message) {
+            return res.status(404).json({ msg: 'Message not found' });
+        }
+
+        // Check if user is the sender
+        if (message.sender.toString() !== req.user.id) {
+            return res.status(401).json({ msg: 'User not authorized to unsend this message' });
+        }
+
+        await Message.findByIdAndDelete(req.params.id);
+
+        res.json({ msg: 'Message unsent successfully' });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ msg: 'Server Error' });
+    }
+});
+
 module.exports = router;

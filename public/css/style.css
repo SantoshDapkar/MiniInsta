@@ -102,6 +102,31 @@ body.dark-mode .bg-white {
     }
 }
 
+@keyframes animate-pop {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.animate-pop {
+    animation: animate-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.password-validation-inline ul {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+
 .profile-pic-updated {
     animation: profilePicPulse 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -438,23 +463,42 @@ body.dark-mode .empty-state-container {
     box-shadow: 0 6px 15px rgba(78, 115, 223, 0.4);
 }
 
+.feed-container {
+    max-width: 470px;
+    /* Instagram's standard post width on many views */
+    margin: 20px auto;
+    padding-bottom: 70px;
+    /* Space for mobile nav */
+}
+
+@media (max-width: 600px) {
+    .feed-container {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
 .card.post-card {
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
+    /* Slightly less rounded for a cleaner look */
     background: var(--card-bg);
-    margin-bottom: var(--space-lg);
-    box-shadow: var(--card-shadow);
+    margin-bottom: 30px;
+    box-shadow: none;
+    /* IG feed posts typically don't have shadows */
     overflow: hidden;
-    transition: transform var(--transition-standard), box-shadow var(--transition-standard);
+    transition: none;
+    /* Remove hover lift for feed posts to match IG */
 }
 
 .card.post-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--card-shadow-hover);
+    transform: none;
+    box-shadow: none;
 }
 
 .post-header {
-    padding: var(--space-sm) var(--space-md);
+    padding: 12px 14px;
+    /* IG precise padding */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -465,6 +509,8 @@ body.dark-mode .empty-state-container {
     width: 32px;
     height: 32px;
     object-fit: cover;
+    border: 1px solid var(--border-color);
+    padding: 2px;
 }
 
 .post-image-container {
@@ -472,27 +518,32 @@ body.dark-mode .empty-state-container {
     margin: 0;
     padding: 0;
     background-color: var(--input-bg);
-    border-top: 1px solid var(--border-color);
-    border-bottom: 1px solid var(--border-color);
+    border-top: 1px solid var(--divider-color);
+    border-bottom: 1px solid var(--divider-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    aspect-ratio: 1/1;
+    /* Force square for consistency, like IG by default */
 }
 
 .post-image {
     width: 100%;
-    height: auto;
-    max-height: 520px;
+    height: 100%;
     object-fit: cover;
+    /* Fill the square */
     display: block;
-    transition: transform 0.3s ease;
 }
 
 .post-footer {
-    padding: var(--space-sm) var(--space-md);
+    padding: 12px 14px;
 }
 
 .post-actions {
     display: flex;
-    gap: var(--space-md);
-    margin-bottom: var(--space-sm);
+    gap: 16px;
+    margin-bottom: 8px;
     border: none !important;
     padding: 0 !important;
 }
@@ -721,6 +772,20 @@ body.dark-mode .empty-state-container {
     body {
         padding-top: 80px;
     }
+
+    /* Fixed size for create post modal on desktop */
+    .create-post-modal .modal-dialog {
+        max-width: 500px;
+    }
+}
+
+.create-post-modal .modal-content {
+    border-radius: 12px;
+}
+
+.create-post-modal #postContent {
+    font-size: 14px;
+    min-height: 100px;
 }
 
 /* Profile Header Section */
@@ -865,7 +930,7 @@ body.dark-mode .empty-state-container {
     /* Mobile: 1 Column */
     gap: 15px;
     max-width: 900px;
-    margin: 30px auto 80px auto;
+    margin: 30px auto 70px auto;
     /* Centered with top margin */
 }
 
@@ -1067,121 +1132,191 @@ body.dark-mode .empty-state-container {
     background: var(--text-muted);
 }
 
-/* Post Detail Modal - Instagram Style */
+/* Post Detail Modal - Instagram High-Fidelity Design */
 .post-detail-modal .modal-dialog {
-    max-width: 900px;
-    width: 95%;
+    max-width: 935px !important;
+    width: 95% !important;
+    margin: 1.5rem auto;
 }
 
 .post-detail-modal .modal-content {
-    background: transparent;
-    border: none;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
-.post-detail-body {
+.post-detail-body-container {
     display: flex;
     background: var(--card-bg);
-    border-radius: 4px;
+    border-radius: 8px;
     overflow: hidden;
+    height: 600px;
+    width: 100%;
+    box-shadow: 0 10px 60px rgba(0, 0, 0, 0.5);
     border: 1px solid var(--border-color);
-    min-height: 450px;
-    max-height: 90vh;
-    position: relative;
-    color: var(--text-main);
 }
 
 .post-detail-image-side {
-    background: var(--image-area-bg);
-    flex: 1.2;
+    flex: none;
+    width: 600px;
+    background: #000;
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
 }
 
 .post-detail-image-side img {
-    max-width: 100%;
-    max-height: 90vh;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    /* Maintain ratio but fill as much as possible */
+    z-index: 2;
+    background: #000;
+}
+
+.post-detail-image-blur {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    filter: blur(40px) brightness(0.4);
+    opacity: 0.6;
+    z-index: 1;
 }
 
 .post-detail-info-side {
-    flex: 0.8;
+    flex: 1;
+    /* Approximately 40% of the modal */
     display: flex;
     flex-direction: column;
+    min-width: 350px;
     background: var(--card-bg);
-    min-width: 320px;
+    border-left: 1px solid var(--border-color);
 }
 
 .post-detail-header {
-    padding: 14px;
-    border-bottom: 1px solid var(--divider-color);
+    height: 60px;
     display: flex;
     align-items: center;
-}
-
-.post-detail-comments {
-    flex-grow: 1;
-    overflow-y: auto;
-    padding: 14px;
+    justify-content: space-between;
+    padding: 0 16px;
     border-bottom: 1px solid var(--divider-color);
 }
 
-.post-detail-footer {
-    padding: 14px;
+.post-detail-comments-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-.post-detail-close {
-    position: absolute;
-    top: -40px;
-    right: -40px;
-    color: var(--text-on-dark);
-    font-size: 2rem;
+/* Custom Scrollbar for Comments */
+.post-detail-comments-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.post-detail-comments-scroll::-webkit-scrollbar-thumb {
+    background: var(--divider-color);
+    border-radius: 10px;
+}
+
+.post-detail-actions {
+    padding: 12px 16px;
+    border-top: 1px solid var(--divider-color);
+}
+
+.post-detail-actions-icons {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.post-detail-actions-icons i {
+    font-size: 1.5rem;
     cursor: pointer;
-    background: none;
-    border: none;
-    z-index: 1060;
+    transition: transform 0.1s;
+    color: var(--text-main);
 }
 
-@media (max-width: 992px) {
+.post-detail-actions-icons i:hover {
+    color: var(--text-muted);
+}
+
+.post-detail-likes {
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    color: var(--text-main);
+}
+
+.post-detail-date {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+
+.post-detail-comment-input-area {
+    padding: 14px 16px;
+    border-top: 1px solid var(--divider-color);
+}
+
+.btn-close-custom-modal {
+    background: rgba(0, 0, 0, 0.05);
+    border: none;
+    color: var(--text-main);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-close-custom-modal:hover {
+    background: rgba(0, 0, 0, 0.1);
+    transform: rotate(90deg);
+}
+
+body.dark-mode .btn-close-custom-modal {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 900px) {
     .post-detail-modal .modal-dialog {
-        max-width: 100%;
+        max-width: 100% !important;
+        width: 100% !important;
         margin: 0;
-        width: 100%;
-        height: 100%;
     }
 
-    .post-detail-body {
-        flex-direction: column;
+    .post-detail-body-container {
+        height: 100vh;
         max-height: 100vh;
-        height: 100%;
         border-radius: 0;
-        overflow-y: auto;
+        flex-direction: column;
+        border: none;
     }
 
     .post-detail-image-side {
         flex: none;
-        height: auto;
+        height: 50vh;
+        min-width: 0;
     }
 
     .post-detail-info-side {
-        flex: none;
-        min-width: 100%;
-    }
-
-    .post-detail-close {
-        top: 15px;
-        right: 15px;
-        color: var(--text-on-dark);
-        background: rgba(0, 0, 0, 0.5);
-        border-radius: 50%;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.2rem;
+        flex: 1;
+        min-width: 0;
+        border-left: none;
     }
 }
+
 
 /* User List Modal */
 #userListContent .list-group-item {
@@ -1375,163 +1510,540 @@ body.dark-mode .empty-state-container {
     }
 }
 
-/* Chat Page Specifics (GlobalOverrides) */
-.chat-card {
-    background: var(--card-bg) !important;
-    border: 1px solid var(--border-color) !important;
-    box-shadow: var(--card-shadow) !important;
+/* ========================================
+   Compact WhatsApp-Style Chat UI
+   ======================================== */
+
+.chat-main-wrapper {
+    height: calc(100vh - 60px);
+    width: 100%;
+    background-color: var(--body-bg);
+    display: flex;
+    justify-content: center;
+    padding: 10px 0;
+    /* Add small vertical padding */
 }
 
-.conversation-list {
-    background: var(--card-bg) !important;
-    border-right: 1px solid var(--divider-color) !important;
-    border-color: var(--border-color) !important;
-}
-
-.chat-header {
-    background: var(--card-bg) !important;
-    border-bottom: 1px solid var(--divider-color) !important;
-    color: var(--text-main) !important;
-}
-
-.chat-window {
-    background: var(--card-bg) !important;
-}
-
-#messageList {
-    background: var(--bg-color) !important;
-}
-
-.chat-input-area {
-    background: var(--card-bg) !important;
-    border-top: 1px solid var(--divider-color) !important;
-}
-
-.input-wrapper {
-    background: var(--input-bg) !important;
-    border: 1px solid var(--border-color) !important;
-}
-
-/* Fix search bar in sidebar */
-.sidebar-header .input-group {
-    background-color: var(--hover-bg) !important;
-    border: 1px solid var(--border-color) !important;
-}
-
-.sidebar-header .input-group input {
-    color: var(--text-main) !important;
-}
-
-.sidebar-header .input-group i {
-    color: var(--text-muted) !important;
-}
-
-.online-dot {
-    border-color: var(--card-bg) !important;
-}
-
-.chat-input {
-    color: var(--text-main) !important;
-}
-
-.message.received {
-    background: var(--input-bg) !important;
-    color: var(--text-main) !important;
-    border: 1px solid var(--border-color) !important;
-}
-
-/* --- Instagram Like Heart Animation --- */
-.post-image-container {
-    position: relative;
+.chat-card-custom {
+    display: flex;
+    height: 100%;
+    width: 95%;
+    max-width: 1100px;
+    /* Compact width like WhatsApp Web */
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    /* Slightly less rounded for professional look */
     overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-.like-heart {
+/* --- Sidebar (Left, 300px Fixed) --- */
+.conversation-sidebar {
+    width: 300px;
+    height: 100%;
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    background: var(--card-bg);
+}
+
+.sidebar-top {
+    padding: 15px 20px;
+    background: var(--hover-bg);
+    /* Subtle header for sidebar */
+}
+
+.sidebar-top h4 {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.search-box-container {
+    padding: 10px 15px;
+    position: relative;
+    background: var(--card-bg);
+}
+
+.search-icon-sidebar {
     position: absolute;
+    left: 28px;
     top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(0);
-    font-size: 80px;
-    color: #fff;
-    opacity: 0;
+    transform: translateY(-50%);
+    color: var(--text-muted);
     pointer-events: none;
-    z-index: 10;
-    text-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+    font-size: 0.9rem;
 }
 
-.like-heart.animate {
-    animation: heart-boom 0.8s ease-in-out;
+.sidebar-search-input {
+    width: 100%;
+    padding: 8px 12px 8px 38px;
+    background: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    transition: all 0.2s;
 }
 
-@keyframes heart-boom {
-    0% {
-        transform: translate(-50%, -50%) scale(0);
-        opacity: 0;
-    }
+.sidebar-search-input:focus {
+    background: var(--card-bg);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.1);
+    outline: none;
+}
 
-    15% {
-        transform: translate(-50%, -50%) scale(1.2);
-        opacity: 0.9;
-    }
+.conversation-items-list {
+    flex: 1;
+    overflow-y: auto;
+}
 
-    30% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 0.8;
-    }
+.conversation-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+    gap: 12px;
+    border-bottom: 1px solid var(--divider-color);
+}
 
-    45% {
-        transform: translate(-50%, -50%) scale(1.1);
-        opacity: 0.8;
-    }
-
-    80% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 0;
-    }
-
-    100% {
-        transform: translate(-50%, -50%) scale(0);
-        opacity: 0;
-    }
+.conversation-item:last-child {
+    border-bottom: none;
 }
 
 .conversation-item:hover {
-    background-color: var(--hover-bg) !important;
-    border-color: var(--border-color) !important;
+    background-color: var(--hover-bg);
 }
 
 .conversation-item.active {
-    background: var(--active-item-bg) !important;
-    border-color: var(--active-item-border) !important;
+    background-color: var(--hover-bg);
+    border-left: 4px solid var(--primary-color);
+    padding-left: 11px;
+    /* Adjust for border */
 }
 
-/* Ensure text colors */
-.conversation-item h6 {
+.conversation-item .avatar-container {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.conversation-item img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* --- Chat Area --- */
+.chat-content-area {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    min-width: 0;
+}
+
+.active-chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-left: 1px solid var(--border-color);
+}
+
+/* Header */
+.active-chat-header {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 15px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--hover-bg);
+    /* Match sidebar header */
+}
+
+.chat-header-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.chat-header-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 1px solid var(--border-color);
+}
+
+.chat-header-info h6 {
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+.status-text {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* Messages */
+.messages-viewport {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background-color: var(--body-bg);
+    background-image:
+        radial-gradient(var(--border-color) 0.5px, transparent 0.5px);
+    background-size: 20px 20px;
+    /* Subtle pattern */
+    scroll-behavior: smooth;
+}
+
+.message {
+    max-width: 55%;
+    /* Compact bubble width */
+    padding: 8px 12px;
+    border-radius: 8px;
+    /* Classic WhatsApp style rounding */
+    font-size: 0.9rem;
+    line-height: 1.4;
+    word-wrap: break-word;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.message-wrapper.sent {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.message-wrapper.received {
+    align-self: flex-start;
+}
+
+.message.sent {
+    background: linear-gradient(135deg, #a800ff 0%, #ff0561 100%);
+    color: white;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(255, 5, 97, 0.2);
+}
+
+/* Sent message color override for dark mode */
+[data-theme='dark'] .message.sent {
+    background: linear-gradient(135deg, #a800ff 0%, #ff0561 100%);
+    color: white;
+}
+
+.message.received {
+    background: var(--input-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+}
+
+/* --- Shared Post Card in Chat --- */
+.shared-post-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    margin-bottom: 4px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+}
+
+.shared-post-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.shared-post-header {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    background: var(--hover-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.shared-post-username {
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--text-main) !important;
 }
 
-.conversation-item p,
-.conversation-item small {
-    color: var(--text-muted) !important;
+.shared-post-img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
 }
 
-.btn-light {
-    background-color: var(--input-bg) !important;
-    border-color: var(--border-color) !important;
-    color: var(--text-main) !important;
+.shared-post-content-area {
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: var(--text-main);
+    background: var(--card-bg);
 }
 
-.btn-light:hover {
-    background-color: var(--border-color) !important;
-    color: var(--text-main) !important;
+.shared-post-caption {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.4;
 }
 
-#noChatSelected h3 {
-    color: var(--text-main) !important;
+.message.sent .shared-post-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
-#chatHeaderName {
-    color: var(--text-main) !important;
+.message.sent .shared-post-header {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.message.sent .shared-post-username,
+.message.sent .shared-post-content-area {
+    color: #ffffff !important;
+}
+
+.message.sent .shared-post-content-area {
+    background: transparent;
+}
+
+/* --- Message Unsend Styles --- */
+.message-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    position: relative;
+    margin-bottom: 2px;
+}
+
+.message-wrapper.sent {
+    flex-direction: row-reverse;
+}
+
+.message-wrapper.sent .message {
+    margin-left: 0;
+}
+
+.message-wrapper .message-actions {
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+}
+
+.message-wrapper:hover .message-actions {
+    opacity: 1;
+    visibility: visible;
+}
+
+.btn-unsend {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    padding: 8px;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-unsend:hover {
+    background: var(--hover-bg);
+    color: #ff4d4f;
+    transform: scale(1.1);
+}
+
+.message-wrapper.sent .message {
+    margin-bottom: 0;
+}
+
+/* Input Area */
+.message-input-footer {
+    padding: 12px 16px;
+    background: var(--hover-bg);
+    border-top: 1px solid var(--border-color);
+}
+
+.input-modern-wrapper {
+    display: flex;
+    align-items: center;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 0 12px;
+    transition: all 0.2s ease;
+}
+
+.input-modern-wrapper:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.1);
+}
+
+.action-icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s, transform 0.2s;
+    cursor: pointer;
+}
+
+.action-icon-btn:hover {
+    color: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.modern-chat-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 4px;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    outline: none;
+}
+
+.modern-send-btn {
+    background: var(--primary-color);
+    border: none;
+    color: white;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    cursor: pointer;
+}
+
+.modern-send-btn i {
+    font-size: 1.1rem;
+    margin-right: -2px;
+    /* Visual center adjustment for send icon */
+}
+
+.modern-send-btn:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: scale(1.1);
+    box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.3);
+}
+
+.modern-send-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.modern-send-btn:disabled {
+    background: var(--border-color);
+    color: var(--text-muted);
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: scale(0.9);
+}
+
+/* Online Dot */
+.online-status-dot,
+.online-dot {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 12px;
+    height: 12px;
+    background-color: #4cd137;
+    border: 2px solid var(--card-bg);
+    border-radius: 50%;
+}
+
+/* Empty Chat State - Instagram Premium Style */
+.empty-chat-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg);
+}
+
+.empty-chat-content {
+    text-align: center;
+    max-width: 320px;
+    padding: 20px;
+}
+
+.empty-chat-icon {
+    width: 96px;
+    height: 96px;
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    margin: 0 auto 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(230, 104, 60, 0.05) 0%, rgba(188, 24, 136, 0.05) 100%);
+}
+
+.empty-chat-icon i {
+    font-size: 3.5rem;
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transform: rotate(-10deg);
+}
+
+.empty-chat-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 12px;
+}
+
+.empty-chat-text {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 0;
+}
+
+/* Responsive Hide Sidebar */
+@media (max-width: 768px) {
+    .chat-main-wrapper {
+        padding: 0;
+        height: calc(100vh - 120px);
+        /* Navbar (60px) + Bottom Nav (60px) */
+    }
+
+    .chat-card-custom {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 0;
+        border: none;
+    }
 }
 
 /* --- Image Cropper Styles --- */
@@ -1729,21 +2241,22 @@ body.dark-mode .card {
    About Modal - Premium Branded Product Page
    ======================================== */
 
-/* Modal Dialog - Increased Width */
+/* Modal Dialog - Proper Size for UX */
 .about-modal-dialog {
-    max-width: 580px;
-    animation: aboutModalFadeIn 0.25s ease;
+    max-width: 520px;
+    margin: 1.75rem auto;
+    animation: aboutModalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes aboutModalFadeIn {
+@keyframes aboutModalSlideUp {
     from {
         opacity: 0;
-        transform: scale(0.96);
+        transform: translateY(30px) scale(0.98);
     }
 
     to {
         opacity: 1;
-        transform: scale(1);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -1796,15 +2309,30 @@ body.dark-mode .about-modal-close:hover {
     background-color: rgba(255, 255, 255, 0.15);
 }
 
-/* Header Section - Brand Gradient */
+/* Header Section - Modern Gradient & Compact */
 .about-modal-header {
-    background: linear-gradient(135deg,
-            rgba(78, 115, 223, 0.08) 0%,
-            rgba(78, 115, 223, 0.04) 100%);
-    padding: 48px 40px 32px;
+    background: linear-gradient(145deg,
+            rgba(78, 115, 223, 0.1) 0%,
+            rgba(78, 115, 223, 0.02) 100%);
+    padding: 32px 30px 24px;
     text-align: center;
     border-bottom: 1px solid var(--border-color);
     position: relative;
+    overflow: hidden;
+}
+
+.about-modal-header::after {
+    content: '';
+    position: absolute;
+    bottom: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 30px;
+    background: var(--primary-color);
+    filter: blur(40px);
+    opacity: 0.15;
+    z-index: 1;
 }
 
 body.dark-mode .about-modal-header {
@@ -1815,35 +2343,34 @@ body.dark-mode .about-modal-header {
 
 /* Brand Logo */
 .about-brand-logo {
-    width: 72px;
-    height: 72px;
-    margin: 0 auto 20px;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 16px;
     background: var(--primary-gradient);
-    border-radius: 18px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 24px rgba(78, 115, 223, 0.25);
+    box-shadow: 0 8px 24px rgba(78, 115, 223, 0.3);
+    position: relative;
+    z-index: 2;
 }
 
 .about-brand-logo i {
-    font-size: 2.25rem;
+    font-size: 1.8rem;
     color: white;
 }
 
 /* Brand Name */
 .about-brand-name {
-    font-size: 2.125rem;
+    font-size: 1.75rem;
     font-weight: 800;
-    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 6px;
-    letter-spacing: -1.2px;
+    color: var(--text-main);
+    margin-bottom: 4px;
+    letter-spacing: -0.8px;
     line-height: 1.2;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    position: relative;
+    z-index: 2;
 }
 
 /* Brand Version */
@@ -1858,22 +2385,22 @@ body.dark-mode .about-modal-header {
     font-variant-numeric: tabular-nums;
 }
 
-/* Modal Body */
+/* Modal Body - Optimized Spacing */
 .about-modal-body {
-    padding: 32px 40px 40px;
+    padding: 24px 30px 30px;
 }
 
-/* Developer Card - Horizontal Layout */
+/* Developer Card - Compact Horizontal */
 .about-developer-card {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding: 24px;
+    gap: 16px;
+    padding: 16px 20px;
     background: var(--hover-bg);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
-    margin-bottom: 28px;
-    transition: all 0.2s ease;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .about-developer-card:hover {
@@ -1883,8 +2410,8 @@ body.dark-mode .about-modal-header {
 
 /* Developer Avatar */
 .about-developer-avatar {
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     background: var(--primary-gradient);
     display: flex;
@@ -1909,31 +2436,25 @@ body.dark-mode .about-modal-header {
 }
 
 .about-developer-name {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 2px;
-    letter-spacing: -0.5px;
-    line-height: 1.3;
-    background: linear-gradient(135deg, var(--text-primary) 0%, var(--primary-color) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    margin-bottom: 0;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
 }
 
 .about-developer-title {
     color: var(--text-secondary);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
     margin: 0;
-    letter-spacing: 0.2px;
+    opacity: 0.8;
 }
 
 /* Content Sections */
 .about-content-section {
-    margin-bottom: 28px;
+    margin-bottom: 20px;
 }
 
 .about-content-section:last-child {
@@ -1942,302 +2463,208 @@ body.dark-mode .about-modal-header {
 
 /* Section Titles */
 .about-section-title {
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 14px;
-    letter-spacing: -0.3px;
-    line-height: 1.4;
-    -webkit-font-smoothing: antialiased;
+    margin-bottom: 10px;
+    letter-spacing: -0.2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.about-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+    opacity: 0.5;
 }
 
 /* Section Text */
 .about-section-text {
     color: var(--text-secondary);
-    font-size: 0.9375rem;
-    line-height: 1.75;
+    font-size: 0.875rem;
+    line-height: 1.6;
     margin: 0;
-    letter-spacing: 0.1px;
     font-weight: 400;
+    opacity: 0.9;
 }
 
 /* Social Cards Container */
 .about-social-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
 }
 
-/* Social Card - Premium Design */
+/* Social Card - Compact Grid Style */
 .about-social-card {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
-    background-color: var(--card-bg);
-    border: 1.5px solid var(--border-color);
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 8px;
+    background-color: var(--hover-bg);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     text-decoration: none;
     color: var(--text-primary);
-    transition: all 0.25s ease;
-    position: relative;
-    overflow: hidden;
-}
-
-.about-social-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    background: var(--primary-color);
-    transform: scaleY(0);
-    transition: transform 0.25s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
 }
 
 .about-social-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
     border-color: var(--primary-color);
-    box-shadow: 0 8px 20px rgba(78, 115, 223, 0.15);
+    background-color: var(--card-bg);
+    box-shadow: 0 10px 25px rgba(78, 115, 223, 0.12);
 }
 
-.about-social-card:hover::before {
-    transform: scaleY(1);
+.about-social-card:active {
+    transform: translateY(-2px);
 }
 
 /* Social Icon */
 .about-social-icon {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    transition: all 0.25s ease;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
 }
 
 .about-social-icon i {
-    font-size: 1.5rem;
-    transition: transform 0.25s ease;
+    font-size: 1.25rem;
+    color: var(--text-primary);
+}
+
+.about-social-card:hover .about-social-icon {
+    transform: translateY(-4px);
 }
 
 .about-social-card:hover .about-social-icon i {
-    transform: scale(1.1);
+    color: white;
 }
 
 /* Social Info */
 .about-social-info {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 0;
 }
 
 .about-social-label {
-    font-weight: 600;
-    font-size: 0.9375rem;
+    font-weight: 700;
+    font-size: 0.8125rem;
     color: var(--text-primary);
-    letter-spacing: -0.1px;
-    line-height: 1.3;
-    -webkit-font-smoothing: antialiased;
 }
 
 .about-social-handle {
-    font-size: 0.8125rem;
+    font-size: 0.6875rem;
     color: var(--text-secondary);
-    letter-spacing: 0.1px;
-    font-weight: 400;
-    line-height: 1.4;
+    opacity: 0.7;
 }
 
-/* Social Arrow */
+/* Hide Arrow in Grid */
 .about-social-arrow {
-    font-size: 1.125rem;
-    color: var(--text-secondary);
-    transition: all 0.25s ease;
+    display: none;
 }
 
-.about-social-card:hover .about-social-arrow {
-    color: var(--primary-color);
-    transform: translate(2px, -2px);
+
+
+/* Brand Specific Hover Effects */
+
+/* Global hover lift for the card itself */
+.about-social-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
 }
 
-/* GitHub Card Styling */
-.about-social-github .about-social-icon {
-    background: linear-gradient(135deg, #24292e 0%, #1a1e22 100%);
-}
-
-body.dark-mode .about-social-github .about-social-icon {
-    background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
-}
-
-.about-social-github .about-social-icon i {
-    color: white;
-}
-
-body.dark-mode .about-social-github .about-social-icon i {
-    color: #24292e;
-}
-
+/* GitHub - Black */
 .about-social-github:hover {
-    border-color: #24292e;
-    box-shadow: 0 8px 20px rgba(36, 41, 46, 0.15);
+    border-color: #24292e !important;
+}
+
+.about-social-github:hover .about-social-icon {
+    background: #24292e !important;
+    border-color: #24292e !important;
+    box-shadow: 0 8px 15px rgba(36, 41, 46, 0.3);
 }
 
 body.dark-mode .about-social-github:hover {
-    border-color: #f0f0f0;
-    box-shadow: 0 8px 20px rgba(240, 240, 240, 0.1);
+    border-color: #ff8c00 !important;
 }
 
-.about-social-github::before {
-    background: #24292e;
+body.dark-mode .about-social-github:hover .about-social-icon {
+    border-color: #ff8c00 !important;
 }
 
-body.dark-mode .about-social-github::before {
-    background: #f0f0f0;
-}
-
-/* LinkedIn Card Styling */
-.about-social-linkedin .about-social-icon {
-    background: linear-gradient(135deg, #0077b5 0%, #005885 100%);
-}
-
-.about-social-linkedin .about-social-icon i {
-    color: white;
-}
-
+/* LinkedIn - Blue */
 .about-social-linkedin:hover {
-    border-color: #0077b5;
-    box-shadow: 0 8px 20px rgba(0, 119, 181, 0.2);
+    border-color: #0077b5 !important;
 }
 
-.about-social-linkedin::before {
-    background: #0077b5;
+.about-social-linkedin:hover .about-social-icon {
+    background: #0077b5 !important;
+    border-color: #0077b5 !important;
+    box-shadow: 0 8px 15px rgba(0, 119, 181, 0.3);
 }
 
-/* Instagram Card Styling */
-.about-social-instagram .about-social-icon {
-    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-}
-
-.about-social-instagram .about-social-icon i {
-    color: white;
-}
-
+/* Instagram - Branded Gradient */
 .about-social-instagram:hover {
-    border-color: #dc2743;
-    box-shadow: 0 8px 20px rgba(220, 39, 67, 0.2);
+    border-color: #e1306c !important;
 }
 
-.about-social-instagram::before {
-    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+.about-social-instagram:hover .about-social-icon {
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%) !important;
+    border-color: transparent !important;
+    box-shadow: 0 8px 15px rgba(225, 48, 108, 0.3);
+}
+
+/* Ensure white icons on hover */
+.about-social-card:hover .about-social-icon i {
+    color: white !important;
 }
 
 /* Responsive Design */
 @media (max-width: 576px) {
     .about-modal-dialog {
-        margin: 0.75rem;
-        max-width: calc(100% - 1.5rem);
+        margin: 1rem;
+        max-width: calc(100% - 2rem);
     }
 
     .about-modal-header {
-        padding: 40px 24px 28px;
-    }
-
-    .about-brand-logo {
-        width: 64px;
-        height: 64px;
-    }
-
-    .about-brand-logo i {
-        font-size: 2rem;
-    }
-
-    .about-brand-name {
-        font-size: 1.875rem;
-        letter-spacing: -1px;
-        line-height: 1.2;
-    }
-
-    .about-brand-version {
-        font-size: 0.75rem;
-        letter-spacing: 0.4px;
+        padding: 24px 20px 20px;
     }
 
     .about-modal-body {
-        padding: 24px;
-    }
-
-    .about-developer-card {
         padding: 20px;
-        gap: 16px;
     }
 
-    .about-developer-avatar {
-        width: 56px;
-        height: 56px;
+    .about-brand-name {
+        font-size: 1.5rem;
     }
 
-    .about-avatar-initial {
-        font-size: 1.625rem;
-        letter-spacing: 0.3px;
-    }
-
-    .about-developer-name {
-        font-size: 1.375rem;
-        letter-spacing: -0.4px;
-        line-height: 1.3;
-    }
-
-    .about-developer-title {
-        font-size: 0.875rem;
-        letter-spacing: 0.15px;
-    }
-
-    .about-section-title {
-        font-size: 1.0625rem;
-        letter-spacing: -0.25px;
-        margin-bottom: 12px;
-    }
-
-    .about-section-text {
-        font-size: 0.875rem;
-        line-height: 1.7;
-        letter-spacing: 0.05px;
+    .about-social-cards {
+        grid-template-columns: 1fr;
     }
 
     .about-social-card {
-        padding: 14px 16px;
-        gap: 12px;
+        flex-direction: row;
+        text-align: left;
+        justify-content: flex-start;
+        padding: 10px 15px;
     }
 
     .about-social-icon {
-        width: 40px;
-        height: 40px;
-    }
-
-    .about-social-icon i {
-        font-size: 1.25rem;
-    }
-
-    .about-social-label {
-        font-size: 0.875rem;
-        letter-spacing: -0.05px;
-    }
-
-    .about-social-handle {
-        font-size: 0.75rem;
-        letter-spacing: 0.05px;
-    }
-
-    .about-modal-close {
-        top: 16px;
-        right: 16px;
         width: 32px;
         height: 32px;
-        font-size: 1rem;
     }
 }
 
@@ -2374,13 +2801,10 @@ body>*:not(.site-footer) {
 }
 
 .modal-content.edit-modal-premium {
-    /* Glassmorphism Base (Light Mode) */
-    background-color: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    background-color: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     max-height: 90vh;
     overflow: hidden;
     display: flex;
@@ -2388,10 +2812,9 @@ body>*:not(.site-footer) {
 }
 
 body.dark-mode .modal-content.edit-modal-premium {
-    /* Glassmorphism Dark Mode */
-    background-color: rgba(30, 30, 30, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    background-color: #262626;
+    /* Regular IG Dark Background */
+    border: 1px solid #363636;
 }
 
 /* Header */
@@ -2407,31 +2830,27 @@ body.dark-mode .modal-content.edit-modal-premium {
 }
 
 .edit-profile-title {
-    font-size: 1rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: var(--text-main);
     margin: 0;
     flex-grow: 1;
     text-align: center;
-    letter-spacing: -0.02em;
 }
 
 .btn-close-custom {
     background: transparent;
     border: none;
-    color: var(--text-main);
-    font-size: 1.25rem;
-    padding: 4px;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    padding: 0;
     cursor: pointer;
     line-height: 1;
-    opacity: 0.7;
-    transition: opacity 0.2s;
-    border-radius: 50%;
+    transition: color 0.2s;
 }
 
 .btn-close-custom:hover {
-    opacity: 1;
-    background-color: rgba(128, 128, 128, 0.1);
+    color: var(--text-main);
 }
 
 /* Body */
@@ -2441,8 +2860,8 @@ body.dark-mode .modal-content.edit-modal-premium {
 }
 
 .edit-section {
-    padding: 24px;
-    border-bottom: 1px solid var(--border-color);
+    padding: 24px 16px;
+    border-bottom: 1px solid var(--divider-color);
 }
 
 .edit-section:last-child {
@@ -2458,136 +2877,116 @@ body.dark-mode .modal-content.edit-modal-premium {
 }
 
 .profile-pic-minimal {
-    width: 88px !important;
-    height: 88px !important;
+    width: 80px !important;
+    height: 80px !important;
     border-radius: 50%;
     object-fit: cover;
-    border: 3px solid var(--bg-card);
-    /* Matches bg to look cleaner */
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 8px;
 }
 
 .btn-change-photo-text {
     background: transparent;
     border: none;
     color: #0095f6;
-    font-weight: 600;
-    font-size: 0.9rem;
+    font-weight: 700;
+    font-size: 0.85rem;
     cursor: pointer;
-    padding: 6px 12px;
-    border-radius: 6px;
-    transition: background 0.2s;
+    padding: 4px 8px;
+    transition: opacity 0.2s;
 }
 
 .btn-change-photo-text:hover {
-    color: #00376b;
-    background-color: rgba(0, 149, 246, 0.05);
+    opacity: 0.7;
 }
 
 /* Inputs */
 .input-minimal-group {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .label-minimal {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     color: var(--text-main);
-    /* High contrast text */
-    opacity: 0.85;
-    /* Slightly softer than pure black/white */
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-weight: 600;
 }
 
 .input-minimal {
     width: 100%;
-    height: 44px;
-    /* Slightly taller for better touch */
-    background-color: var(--bg-input, #f0f2f5);
-    /* Light mode default */
-    border: 1px solid transparent;
-    border-radius: 12px;
-    padding: 0 16px;
-    font-size: 0.95rem;
+    background-color: var(--input-bg, #efefef);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
     color: var(--text-main);
-    transition: all 0.2s ease;
+    transition: border-color 0.2s;
 }
 
 body.dark-mode .input-minimal {
-    background-color: #3a3a3a;
-    /* Clear dark mode background */
-    border: 1px solid #4a4a4a;
+    background-color: #121212;
+    border: 1px solid #363636;
 }
 
 .input-minimal:focus {
     outline: none;
-    background-color: transparent;
-    border-color: #0095f6;
-    box-shadow: 0 0 0 4px rgba(0, 149, 246, 0.1);
+    border-color: #a8a8a8;
 }
 
 textarea.input-minimal {
-    height: auto;
-    min-height: 88px;
-    padding: 12px 16px;
-    resize: none;
+    min-height: 100px;
 }
 
 /* Danger Zone */
 .danger-section {
-    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
 }
 
 .danger-text-small {
-    font-size: 0.8rem;
-    color: #ef4444;
-    margin-bottom: 12px;
+    font-size: 0.85rem;
+    color: #ed4956;
+    margin-bottom: 8px;
     font-weight: 600;
 }
 
 .btn-delete-minimal {
     background: transparent;
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    color: #ef4444;
-    font-size: 0.9rem;
+    border: 1px solid rgba(237, 73, 86, 0.3);
+    color: #ed4956;
+    font-size: 0.85rem;
     font-weight: 600;
-    padding: 10px 16px;
-    border-radius: 10px;
+    padding: 10px;
+    border-radius: 8px;
     width: 100%;
-    transition: all 0.2s;
+    transition: background 0.2s;
 }
 
 .btn-delete-minimal:hover {
-    border-color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.08);
+    background-color: rgba(237, 73, 86, 0.05);
 }
 
 /* Footer */
 .edit-footer {
-    padding: 20px 24px;
-    border-top: 1px solid var(--border-color);
-    background-color: transparent;
-    /* Transparent for glass effect */
+    padding: 16px;
+    background-color: var(--card-bg);
 }
 
 .btn-save-instagram {
     width: 100%;
     height: 44px;
-    background: #0095f6;
+    background-color: #0095f6;
     color: white;
     border: none;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 0.95rem;
-    transition: all 0.2s;
-    box-shadow: 0 4px 12px rgba(0, 149, 246, 0.2);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
 }
 
 .btn-save-instagram:hover {
-    background-color: #1877f2;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(0, 149, 246, 0.3);
+    opacity: 0.85;
 }
 
 /* ========================================
@@ -2749,4 +3148,439 @@ body.dark-mode .validation-dropdown {
     background-color: #1e1e1e;
     border-color: #333;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* --- Feed Empty State Card --- */
+.feed-empty-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 60px 40px;
+    margin: 20px auto;
+    text-align: center;
+    max-width: 500px;
+}
+
+.feed-empty-icon {
+    width: 62px;
+    height: 62px;
+    border: 2px solid var(--text-main);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.feed-empty-icon i {
+    font-size: 2.5rem;
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.feed-empty-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+.feed-empty-text {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+/* --- Profile Crop Modal --- */
+#cropModal .modal-content {
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+#cropModal .modal-header {
+    border-bottom: 1px solid var(--divider-color);
+    padding: 12px 16px;
+}
+
+#cropModal .modal-title {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#cropModal .modal-body {
+    background-color: #000;
+}
+
+#cropModal.profile-crop .cropper-view-box,
+#cropModal.profile-crop .cropper-face {
+    border-radius: 50%;
+}
+
+#cropModal .modal-footer {
+    display: flex;
+    padding: 0;
+    gap: 0;
+}
+
+#cropModal .btn-link {
+    flex: 1;
+    margin: 0;
+    border-radius: 0;
+    padding: 12px;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    transition: background 0.2s;
+    text-decoration: none;
+}
+
+#cropModal .btn-link:hover {
+    background-color: var(--input-bg);
+}
+
+#cropModal .btn-link.text-primary {
+    color: #0095f6 !important;
+}
+
+#cropModal .vr {
+    width: 1px;
+    background-color: var(--divider-color);
+    margin: 0;
+    opacity: 1;
+}
+
+/* --- Ratio Control Buttons --- */
+.ratio-controls-h {
+    background-color: #fafafa;
+}
+
+.ratio-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    border-right: 1px solid #efefef;
+}
+
+.ratio-btn:last-child {
+    border-right: none;
+}
+
+.ratio-btn.active {
+    background-color: #fff;
+    color: #0095f6;
+}
+
+.ratio-btn:hover:not(.active) {
+    background-color: #f5f5f5;
+}
+
+body.dark-mode .ratio-controls-h {
+    background-color: #121212;
+}
+
+body.dark-mode .ratio-btn {
+    color: #a8a8a8;
+    border-right-color: #333;
+}
+
+body.dark-mode .ratio-btn.active {
+    background-color: #262626;
+    color: #fff;
+}
+
+/* Post Detail Modal & View Polishing */
+.post-detail-comment-input-area {
+    border-top: 1px solid var(--border-color);
+    background: var(--card-bg);
+}
+
+body.dark-mode .post-detail-comment-input-area .form-control {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #fff !important;
+    border-radius: 20px;
+    padding-left: 15px;
+}
+
+body.dark-mode .post-detail-comment-input-area .form-control::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+body.dark-mode .post-detail-comment-input-area .form-control:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 2px rgba(78, 115, 223, 0.2) !important;
+}
+
+/* Ensure backdrop click to close works for mobile too */
+.modal.fade.show {
+    cursor: pointer;
+}
+
+/* --- Professional Instagram Share Modal --- */
+#shareModal .modal-dialog {
+    max-width: 420px !important;
+    margin: 30px auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 0 !important;
+    height: calc(100vh - 60px) !important;
+}
+
+@media (max-width: 576px) {
+    #shareModal .modal-dialog {
+        max-width: calc(100% - 20px) !important;
+        margin: 10px auto !important;
+        height: calc(100vh - 20px) !important;
+    }
+}
+
+.share-modal-content {
+    background-color: var(--card-bg);
+    border-radius: 12px !important;
+    overflow: hidden;
+    max-height: 80vh;
+    width: 100%;
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .share-modal-content {
+    background-color: #262626;
+    border: 1px solid #363636;
+}
+
+.share-header {
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--card-bg);
+    flex-shrink: 0;
+}
+
+.share-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 0;
+    flex-grow: 1;
+    text-align: center;
+}
+
+.share-close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.6rem;
+    padding: 0;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s, transform 0.2s;
+}
+
+.share-close-btn:hover {
+    color: var(--text-main);
+    transform: rotate(90deg);
+}
+
+.share-search-container {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    background: var(--card-bg);
+}
+
+.share-to-label {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    letter-spacing: 0.5px;
+}
+
+.share-search-input {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    font-size: 0.95rem;
+    color: var(--text-main) !important;
+    box-shadow: none !important;
+    flex-grow: 1;
+}
+
+.share-list {
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+    min-height: 0;
+    padding: 10px 0;
+    background: var(--card-bg);
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+.share-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border-color);
+    background-color: var(--card-bg);
+    flex-shrink: 0;
+}
+
+.share-item {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.share-item:hover {
+    background-color: var(--hover-bg);
+}
+
+.share-user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.share-user-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.share-username {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-main);
+}
+
+.share-send-btn {
+    background-color: #0095f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+}
+
+.share-send-btn:hover:not(:disabled) {
+    background-color: #1877f2;
+}
+
+.share-send-btn.sent {
+    background-color: transparent !important;
+    color: var(--text-muted) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+.share-done-btn {
+    width: 100%;
+    background-color: #0095f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+
+
+/* Custom Scrollbar for Share List */
+.share-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.share-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.share-list::-webkit-scrollbar-thumb {
+    background: #dbdbdb;
+    border-radius: 10px;
+}
+
+body.dark-mode .share-list::-webkit-scrollbar-thumb {
+    background: #363636;
+}
+
+
+.modal-dialog {
+    cursor: default;
+}
+
+/* --- Emoji Picker Styling - Premium Instagram Style --- */
+.emoji-picker-container {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    z-index: 1100;
+    filter: drop-shadow(0 15px 40px rgba(0, 0, 0, 0.25));
+    animation: emojiPickerScaleIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: bottom left;
+}
+
+@keyframes emojiPickerScaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.5) translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.custom-emoji-picker {
+    width: 320px;
+    height: 400px;
+    --border-radius: 16px;
+    --border-color: var(--border-color);
+    --background: var(--card-bg);
+    --indicator-color: var(--primary-color);
+    --button-hover-background: var(--hover-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+body.dark-mode .custom-emoji-picker {
+    --background: #262626;
+    --border-color: #363636;
+    --button-hover-background: #363636;
+    --input-placeholder-color: #8e8e8e;
+}
+
+/* Fix for mobile viewports */
+@media (max-width: 576px) {
+    .emoji-picker-container {
+        position: fixed;
+        bottom: 80px;
+        left: 10px;
+        right: 10px;
+        width: calc(100% - 20px);
+        transform-origin: bottom center;
+    }
+
+    .custom-emoji-picker {
+        width: 100%;
+    }
 }

@@ -13,35 +13,67 @@
     <!-- Cropper.js CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <style>
+        body {
+            background-color: rgba(0, 0, 0, 0.85);
+            /* Dark backdrop */
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .post-modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
         .post-container-full {
             max-width: 935px;
-            margin: 40px auto;
+            width: 100%;
             background: var(--card-bg);
-            border: 1px solid var(--border-color);
             display: flex;
-            min-height: 600px;
+            height: 600px;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1001;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
         }
 
         .post-image-side {
             background: #000;
-            flex: 1.5;
+            width: 600px;
+            flex: none;
             display: flex;
             align-items: center;
             justify-content: center;
+            height: 100%;
         }
 
         .post-image-side img {
             max-width: 100%;
-            max-height: 80vh;
+            max-height: 100%;
+            object-fit: contain;
         }
 
         .post-info-side {
             flex: 1;
             display: flex;
             flex-direction: column;
+            min-width: 335px;
             border-left: 1px solid var(--border-color);
             background: var(--card-bg);
-            max-width: 400px;
         }
 
         .post-comments-area {
@@ -51,16 +83,53 @@
             padding: 15px;
         }
 
-        @media (max-width: 768px) {
+        .close-post-view {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #fff;
+            font-size: 2rem;
+            cursor: pointer;
+            z-index: 1100;
+            transition: transform 0.2s;
+        }
+
+        .close-post-view:hover {
+            transform: scale(1.1);
+        }
+
+        /* Dark Mode Comment Input Polishing */
+        body.dark-mode #detailCommentInput {
+            color: #fff !important;
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-radius: 20px;
+            padding-left: 15px !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        body.dark-mode #detailCommentInput::placeholder {
+            color: #888 !important;
+        }
+
+        .post-detail-comment-input-area {
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+        }
+
+        @media (max-width: 900px) {
             .post-container-full {
                 flex-direction: column;
-                margin: 0;
-                border: none;
+                height: 100vh;
+                border-radius: 0;
             }
 
             .post-info-side {
-                max-width: 100%;
+                width: 100%;
                 border-left: none;
+            }
+
+            .post-comments-area {
+                height: 300px;
             }
         }
     </style>
@@ -101,6 +170,9 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/"><i class="bi bi-house-door fs-5"></i></a>
                     </li>
+                    <li class="nav-item ms-2">
+                        <a class="nav-link fs-6" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a>
+                    </li>
                 </ul>
             </div>
 
@@ -111,6 +183,9 @@
                 </div>
                 <a class="nav-link auth-only" href="/chat.html">
                     <i class="bi bi-chat-dots fs-4"></i>
+                </a>
+                <a class="nav-link me-2" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">
+                    <i class="bi bi-info-circle fs-4"></i>
                 </a>
             </div>
         </div>
@@ -125,38 +200,43 @@
         <a href="#" id="navProfileMobile"><i class="bi bi-person-circle"></i></a>
     </div>
 
-    <div class="container pb-5">
-        <div class="post-container-full shadow-lg rounded-3 overflow-hidden" id="postDetailsContainer">
+    <div class="post-modal-backdrop" onclick="if(event.target === this) window.history.back()">
+        <i class="bi bi-x-lg close-post-view" onclick="window.history.back()"></i>
+        <div class="post-container-full" id="postDetailsContainer" onclick="event.stopPropagation()">
             <div class="text-center p-5 w-100" id="postLoader">
                 <div class="spinner-border text-primary"></div>
             </div>
-            <!-- Data will be loaded via JS -->
         </div>
     </div>
 
     <!-- Share Post Modal -->
     <div class="modal fade" id="shareModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-                <div class="modal-header border-bottom">
-                    <h6 class="modal-title w-100 text-center fw-bold">Share Post</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-content share-modal-content border-0 shadow-lg">
+                <!-- Header -->
+                <div class="share-header">
+                    <div style="width: 24px;"></div>
+                    <h5 class="share-title">Share Post</h5>
+                    <button type="button" class="share-close-btn" data-bs-dismiss="modal">
+                        <i class="bi bi-x"></i>
+                    </button>
                 </div>
-                <div class="modal-body p-0">
-                    <div class="px-3 pt-3 pb-2 border-bottom">
-                        <div class="d-flex align-items-center mb-2">
-                            <span class="share-search-label me-3">To:</span>
-                            <input type="text" class="form-control border-0 p-0 shadow-none" placeholder="Search..."
-                                id="shareSearch" style="font-size: 0.95rem;">
-                        </div>
-                    </div>
-                    <div id="shareFollowersList" class="list-group list-group-flush"
-                        style="max-height: 350px; overflow-y: auto;">
-                        <!-- Followers will be injected here -->
-                    </div>
+
+                <!-- Search -->
+                <div class="share-search-container">
+                    <span class="share-to-label">TO:</span>
+                    <input type="text" class="form-control share-search-input shadow-none" placeholder="Search..."
+                        id="shareSearch">
                 </div>
-                <div class="modal-footer border-0 p-3 pt-0">
-                    <button class="btn btn-primary w-100 rounded-pill fw-bold" data-bs-dismiss="modal">Done</button>
+
+                <!-- Followers List -->
+                <div id="shareFollowersList" class="share-list">
+                    <!-- Dynamic followers list here -->
+                </div>
+
+                <!-- Footer -->
+                <div class="share-footer">
+                    <button class="share-done-btn" data-bs-dismiss="modal">Done</button>
                 </div>
             </div>
         </div>
@@ -239,6 +319,83 @@
             </div>
         </div>
     </div>
+    <!-- About Modal - Premium Branded Design -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered about-modal-dialog">
+            <div class="modal-content about-modal-content">
+                <!-- Close Button -->
+                <button type="button" class="about-modal-close" data-bs-dismiss="modal" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
+                <!-- Header Section with Brand Gradient -->
+                <div class="about-modal-header">
+                    <div class="about-brand-logo">
+                        <i class="bi bi-intersect"></i>
+                    </div>
+                    <h2 class="about-brand-name">MiniInsta</h2>
+                    <p class="about-brand-version">Version 1.0.0</p>
+                </div>
+
+                <!-- Modal Body Content -->
+                <div class="modal-body about-modal-body">
+                    <!-- Developer Profile Section -->
+                    <div class="about-developer-card">
+                        <div class="about-developer-avatar">
+                            <div class="about-avatar-initial">S</div>
+                        </div>
+                        <div class="about-developer-info">
+                            <h3 class="about-developer-name">Santosh Dapkar</h3>
+                            <p class="about-developer-title">Full Stack Developer</p>
+                        </div>
+                    </div>
+
+                    <!-- About Me Section -->
+                    <div class="about-content-section">
+                        <h4 class="about-section-title"><i class="bi bi-person-badge-fill"></i> About Me</h4>
+                        <p class="about-section-text">
+                            Passionate full-stack developer specializing in modern MERN stack applications.
+                            MiniInsta showcases my dedication to high-performance, beautiful UI, and seamless user
+                            experiences.
+                        </p>
+                    </div>
+
+                    <!-- Connect Section -->
+                    <div class="about-content-section">
+                        <h4 class="about-section-title"><i class="bi bi-link-45deg"></i> Connect With Me</h4>
+                        <div class="about-social-cards">
+                            <a href="https://github.com/SantoshDapkar" target="_blank" rel="noopener noreferrer"
+                                class="about-social-card about-social-github">
+                                <div class="about-social-icon"><i class="bi bi-github"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">GitHub</span>
+                                    <span class="about-social-handle">@SantoshDapkar</span>
+                                </div>
+                            </a>
+
+                            <a href="https://www.linkedin.com/in/santosh-dapkar-508886277" target="_blank"
+                                rel="noopener noreferrer" class="about-social-card about-social-linkedin">
+                                <div class="about-social-icon"><i class="bi bi-linkedin"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">LinkedIn</span>
+                                    <span class="about-social-handle">SantoshDapkar</span>
+                                </div>
+                            </a>
+
+                            <a href="https://www.instagram.com/er_santosh_dapkar" target="_blank"
+                                rel="noopener noreferrer" class="about-social-card about-social-instagram">
+                                <div class="about-social-icon"><i class="bi bi-instagram"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">Instagram</span>
+                                    <span class="about-social-handle">@er_santosh</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -255,7 +412,11 @@
             }
 
             try {
-                const res = await fetch(`/api/posts/${postId}`);
+                const token = localStorage.getItem('token');
+                const res = await fetch(`/api/posts/${postId}`, {
+                    headers: token ? { 'x-auth-token': token } : {}
+                });
+
                 if (!res.ok) throw new Error('Post not found');
                 const post = await res.json();
                 renderPostDetails(post);
@@ -263,8 +424,9 @@
                 console.error(err);
                 document.getElementById('postDetailsContainer').innerHTML = `
                     <div class="p-5 text-center w-100">
+                        <i class="bi bi-exclamation-circle fs-1 mb-3 text-danger"></i>
                         <h3>Post not found</h3>
-                        <a href="/" class="btn btn-primary mt-3">Back to Feed</a>
+                        <a href="/" class="btn btn-primary mt-3 rounded-pill px-4">Back to Feed</a>
                     </div>
                 `;
             }
@@ -277,60 +439,77 @@
 
             container.innerHTML = `
                 <div class="post-image-side">
-                    ${post.image ? `<img src="${post.image}" alt="Post content">` : `<div class="text-white p-4">${post.content}</div>`}
+                    ${post.image ? `<img src="${post.image}" alt="Post content">` : `<div class="text-white p-4 text-center fs-4">${post.content}</div>`}
                 </div>
                 <div class="post-info-side" id="post-${post._id}">
+                    <!-- Post Header (Icon only, name removed to prevent repetition) -->
                     <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center">
                             <img src="${post.user.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" 
-                                 class="rounded-circle me-3" width="32" height="32" style="object-fit:cover;">
-                            <span class="fw-bold">${post.user.username}</span>
-                        </div>
-                        ${canEdit ? `
-                            <div class="dropdown">
-                                <button class="btn btn-link p-0 border-0 shadow-none text-decoration-none" data-bs-toggle="dropdown" style="color: var(--icon-color);">
-                                    <i class="bi bi-three-dots"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
-                                    <li><a class="dropdown-item" href="#" onclick="openEditModal('${post._id}', '${post.content.replace(/'/g, "\\'")}', '${post.image}')">Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#" onclick="deletePost('${post._id}')">Delete</a></li>
-                                </ul>
+                                 class="rounded-circle me-3" width="32" height="32" style="object-fit:cover; cursor:pointer;"
+                                 onclick="window.location.href='/profile.html?id=${post.user._id}'">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold" style="font-size: 14px; color: var(--text-main); line-height: 1.2;">${post.user.username}</span>
+                                <span class="text-muted" style="font-size: 11px;">${new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                             </div>
-                        ` : ''}
+                        </div>
+                        <div class="d-flex gap-3 align-items-center">
+                            ${canEdit ? `
+                                <div class="dropdown">
+                                    <button class="btn btn-link p-0 border-0 shadow-none text-decoration-none" data-bs-toggle="dropdown" style="color: var(--icon-color);">
+                                        <i class="bi bi-three-dots fs-5"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+                                        <li><a class="dropdown-item" href="#" onclick="openEditModal('${post._id}', '${post.content.replace(/'/g, "\\'")}', '${post.image}')">Edit</a></li>
+                                        <li><a class="dropdown-item text-danger" href="#" onclick="deletePost('${post._id}')">Delete Post</a></li>
+                                    </ul>
+                                </div>
+                            ` : ''}
+                        </div>
                     </div>
                     
                     <div class="post-comments-area" id="postCommentsArea">
-                        <div class="mb-3">
-                            <strong>${post.user.username}</strong> ${post.content}
+                        <div class="mb-3 d-flex align-items-start">
+                            <div style="font-size: 0.95rem;">
+                                <div class="mb-1">${post.content}</div>
+                            </div>
                         </div>
                         <div id="fullCommentList">
                             <!-- Comments will be loaded here -->
                         </div>
                     </div>
                     
-                    <div class="p-3 border-top">
-                        <div class="post-actions d-flex gap-3 mb-2 fs-4">
-                            <i class="bi ${isLiked ? 'bi-heart-fill text-danger' : 'bi-heart'}" style="cursor:pointer" onclick="toggleLike('${post._id}')"></i>
-                            <i class="bi bi-chat" style="cursor:pointer"></i>
-                            <i class="bi bi-send ms-auto" style="cursor:pointer" onclick="openShareModal('${post._id}')"></i>
-                        </div>
-                        <div class="post-likes-count fw-bold mb-1">
-                            <span>${post.likes.length} likes</span>
-                        </div>
-                        <div class="text-muted small">${new Date(post.createdAt).toLocaleDateString()}</div>
+                <div class="p-3 border-top">
+                    <div class="post-actions d-flex gap-3 mb-2 fs-4">
+                        <i class="bi ${isLiked ? 'bi-heart-fill text-danger animate-heart' : 'bi-heart'}" style="cursor:pointer" onclick="toggleLike('${post._id}')"></i>
+                        <i class="bi bi-chat" style="cursor:pointer" onclick="document.getElementById('detailCommentInput').focus()"></i>
+                        <i class="bi bi-send" style="cursor:pointer" onclick="openShareModal('${post._id}')"></i>
                     </div>
-                    
-                    <div class="p-3 border-top">
-                        <div class="input-group">
-                            <input type="text" class="form-control border-0 p-0 shadow-none" 
-                                   placeholder="Add a comment..." id="detailCommentInput">
-                            <button class="btn btn-link text-primary fw-bold text-decoration-none p-0" 
-                                    onclick="submitDetailComment('${post._id}')">Post</button>
-                        </div>
+                    <div class="d-flex gap-3 fw-bold mb-1" style="font-size: 14px;">
+                        <span>${post.likes.length} ${post.likes.length === 1 ? 'like' : 'likes'}</span>
+                        <span id="detailCommentCount">0 comments</span>
                     </div>
                 </div>
+                <div class="p-2 border-top bg-light-subtle">
+                    <div class="input-group align-items-center px-2">
+                        <input type="text" class="form-control border-0 bg-transparent py-2 shadow-none" 
+                               placeholder="Add a comment..." id="detailCommentInput"
+                               onkeypress="if(event.key==='Enter') submitDetailComment('${post._id}')">
+                        <button class="btn btn-link text-primary fw-bold text-decoration-none p-0 ms-2" 
+                                id="postCommentBtn" onclick="submitDetailComment('${post._id}')" disabled>Post</button>
+                    </div>
+                </div>
+            </div>
             `;
 
+            // Input listener for the post button
+            const input = document.getElementById('detailCommentInput');
+            const btn = document.getElementById('postCommentBtn');
+            if (input && btn) {
+                input.addEventListener('input', () => {
+                    btn.disabled = !input.value.trim();
+                });
+            }
             // Load comments
             fetchComments(post._id);
         }
@@ -339,6 +518,13 @@
             try {
                 const res = await fetch(`/api/posts/${postId}/comments`);
                 const comments = await res.json();
+
+                // Update count instantly
+                const countEl = document.getElementById('detailCommentCount');
+                if (countEl) {
+                    countEl.innerText = `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`;
+                }
+
                 const list = document.getElementById('fullCommentList');
                 list.innerHTML = comments.map(c => `
                     <div class="mb-2 d-flex align-items-start">
@@ -365,7 +551,7 @@
                 });
                 if (res.ok) {
                     input.value = '';
-                    fetchComments(postId);
+                    fetchComments(postId); // This will refresh list and count
                 }
             } catch (err) { console.error(err); }
         }

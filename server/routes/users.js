@@ -29,7 +29,8 @@ router.put('/profile', [auth, upload.single('profilePic')], async (req, res) => 
         }
 
         if (req.file) {
-            updates.profilePic = `/uploads/${req.file.filename}`;
+            // req.file.path contains the Cloudinary URL when using multer-storage-cloudinary
+            updates.profilePic = req.file.path;
         }
 
         const user = await User.findByIdAndUpdate(
@@ -60,6 +61,9 @@ router.delete('/', auth, async (req, res) => {
                     fs.unlinkSync(filePath);
                 }
             }
+            // Note: If using Cloudinary, you might want to call cloudinary.uploader.destroy(public_id)
+            // For now, we leave Cloudinary assets as is, or you can implement deletion here.
+
             // Delete comments on these posts
             await Comment.deleteMany({ post: post._id });
         }

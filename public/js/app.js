@@ -109,8 +109,9 @@ function initApp() {
                 const reader = new FileReader();
                 reader.onload = function (e) {
                     const cropModalEl = document.getElementById('cropModal');
-                    const imageEl = document.getElementById('cropperImage');
+                    const imageEl = document.getElementById('cropperImage') || document.getElementById('imageToCrop');
                     if (cropModalEl && imageEl) {
+                        cropModalEl.classList.remove('profile-crop'); // Ensure square/rect for posts
                         imageEl.src = e.target.result;
                         const modal = new bootstrap.Modal(cropModalEl);
                         modal.show();
@@ -125,15 +126,47 @@ function initApp() {
     const cropModalEl = document.getElementById('cropModal');
     if (cropModalEl) {
         cropModalEl.addEventListener('shown.bs.modal', function () {
-            const image = document.getElementById('cropperImage');
+            const image = document.getElementById('cropperImage') || document.getElementById('imageToCrop');
             if (cropper) {
                 cropper.destroy();
             }
+
+            // Determine if this is a profile crop or a post crop
+            const isProfile = cropModalEl.classList.contains('profile-crop');
+            const ratioControls = document.querySelector('.ratio-controls-h');
+            const modalTitle = cropModalEl.querySelector('.modal-title');
+
+            if (ratioControls) {
+                ratioControls.style.display = isProfile ? 'none' : 'flex';
+            }
+            if (modalTitle) {
+                modalTitle.innerText = isProfile ? 'Adjust Profile Photo' : 'Edit Post Image';
+            }
+
             cropper = new Cropper(image, {
-                aspectRatio: NaN, // Free crop
+                aspectRatio: isProfile ? 1 : 1, // Default to square for posts too, but changeable
                 viewMode: 1,
                 dragMode: 'move',
-                autoCropArea: 0.8,
+                autoCropArea: 1,
+                restore: false,
+                guides: !isProfile,
+                center: true,
+                highlight: false,
+                cropBoxMovable: !isProfile,
+                cropBoxResizable: !isProfile,
+                toggleDragModeOnDblclick: false,
+            });
+        });
+
+        // Ratio Selectors
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                if (!cropper) return;
+                const ratio = parseFloat(this.dataset.ratio);
+                cropper.setAspectRatio(isNaN(ratio) ? NaN : ratio);
+
+                document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
             });
         });
 
@@ -141,7 +174,6 @@ function initApp() {
         const cropZoomRange = document.getElementById('cropZoomRange');
         if (cropZoomRange) {
             cropZoomRange.addEventListener('input', (e) => {
-                // Map range 0-1 to reasonable zoom
                 if (cropper) cropper.zoomTo(parseFloat(e.target.value) + 0.1);
             });
         }
@@ -150,7 +182,10 @@ function initApp() {
         if (applyCropBtn) {
             applyCropBtn.addEventListener('click', () => {
                 if (!cropper) return;
-                cropper.getCroppedCanvas().toBlob((blob) => {
+                cropper.getCroppedCanvas({
+                    maxWidth: 1080,
+                    maxHeight: 1350
+                }).toBlob((blob) => {
                     croppedBlob = blob;
                     const url = URL.createObjectURL(blob);
 
@@ -160,9 +195,15 @@ function initApp() {
                     if (previewImg) previewImg.src = url;
                     if (imagePreview) imagePreview.classList.remove('d-none');
 
+                    // If profile side
+                    const editProfilePreview = document.getElementById('editProfilePreview');
+                    if (editProfilePreview && cropModalEl.classList.contains('profile-crop')) {
+                        editProfilePreview.src = url;
+                    }
+
                     const modal = bootstrap.Modal.getInstance(cropModalEl);
-                    modal.hide();
-                }, 'image/jpeg');
+                    if (modal) modal.hide();
+                }, 'image/jpeg', 0.9);
             });
         }
     }
@@ -208,20 +249,50 @@ function initApp() {
     if (document.getElementById('profileUsername')) {
         loadProfile();
 
-        // Profile Edit Listeners
+        // Profile Edit Listeners (Instagram Style Cropping)
         const profilePicFile = document.getElementById('profilePicFile');
+        const cropModalEl = document.getElementById('cropModal');
+        const imageToCrop = document.getElementById('imageToCrop');
+        const cropDoneBtn = document.getElementById('cropDoneBtn');
+        let profileCropper;
+
         if (profilePicFile) {
             profilePicFile.addEventListener('change', function (e) {
                 const file = e.target.files[0];
                 if (file) {
                     const reader = new FileReader();
                     reader.onload = function (e) {
-                        document.getElementById('editProfilePreview').src = e.target.result;
+                        imageToCrop.src = e.target.result;
+                        cropModalEl.classList.add('profile-crop'); // Add profile specific styling
+                        const cropModal = new bootstrap.Modal(cropModalEl);
+                        cropModal.show();
+
+                        // Initialize Cropper when modal is shown
+                        cropModalEl.addEventListener('shown.bs.modal', function () {
+                            if (profileCropper) profileCropper.destroy();
+                            profileCropper = new Cropper(imageToCrop, {
+                                aspectRatio: 1,
+                                viewMode: 1,
+                                dragMode: 'move',
+                                guides: false,
+                                center: true,
+                                highlight: false,
+                                cropBoxMovable: true,
+                                cropBoxResizable: false,
+                                toggleDragModeOnDblclick: false,
+                            });
+                        }, { once: true });
                     }
                     reader.readAsDataURL(file);
                 }
             });
         }
+
+        // The cropDoneBtn logic is now handled by the general applyCropBtn
+        // but we need to ensure the profile preview is updated correctly.
+        // The applyCropBtn already has the logic for `editProfilePreview`
+        // when `cropModalEl.classList.contains('profile-crop')` is true.
+        // So, we can remove the specific cropDoneBtn listener.
 
         const saveProfileBtn = document.getElementById('saveProfileBtn');
         if (saveProfileBtn) {
@@ -320,8 +391,20 @@ async function handleRegister(e) {
         if (data.token) {
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            Toast.success('Registration successful! Welcome to MiniInsta.');
-            setTimeout(() => window.location.href = '/', 1000);
+
+            // 🎉 Celebration Effect
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#f09433', '#e6683c', '#dc2743', '#cc2366', '#bc1888']
+                });
+            }
+
+            Toast.success(`🎉 Welcome to MiniInsta, ${data.user.username}! Your journey starts now.`);
+
+            setTimeout(() => window.location.href = '/', 4000);
         } else {
             Toast.error(data.msg || 'Registration failed');
         }
@@ -333,6 +416,7 @@ async function handleRegister(e) {
 
 // Post Handlers
 async function handleCreatePost() {
+    const btn = document.getElementById('submitPost');
     const content = document.getElementById('postContent').value;
     const fileInput = document.getElementById('postImageFile');
 
@@ -348,6 +432,11 @@ async function handleCreatePost() {
     }
 
     try {
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sharing...';
+        }
+
         const res = await fetch(`${API_URL}/posts`, {
             method: 'POST',
             headers: {
@@ -371,33 +460,56 @@ async function handleCreatePost() {
         prependPost(post);
     } catch (err) {
         console.error(err);
+        Toast.error('Failed to share post');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'Share';
+        }
     }
 }
 
 async function loadFeed() {
+    const feed = document.getElementById('postFeed');
+    const loader = document.getElementById('loader');
+    if (!feed) return;
+
+    // Show empty state instantly for guests if it's a following-based feed
+    if (!token && !document.querySelector('.post-card')) {
+        if (loader) loader.classList.add('d-none');
+        feed.innerHTML = `
+            <div class="feed-empty-card">
+                <div class="feed-empty-icon">
+                    <i class="bi bi-camera"></i>
+                </div>
+                <h3 class="feed-empty-title">Welcome to MiniInsta</h3>
+                <p class="feed-empty-text">Login or start following people to see their photos and videos in your feed!</p>
+            </div>`;
+    }
+
     try {
-        const res = await fetch(`${API_URL}/posts`);
+        const res = await fetch(`${API_URL}/posts`, {
+            headers: token ? { 'x-auth-token': token } : {}
+        });
         if (!res.ok) throw new Error('Failed to fetch posts');
         const posts = await res.json();
-        const feed = document.getElementById('postFeed');
-        const loader = document.getElementById('loader');
+
         if (loader) loader.classList.add('d-none');
-        if (!feed) return;
 
-        feed.innerHTML = '';
-        if (!Array.isArray(posts)) {
-            feed.innerHTML = `<div class="p-5 text-center text-muted">Failed to load feed</div>`;
+        if (!Array.isArray(posts) || posts.length === 0) {
+            feed.innerHTML = `
+                <div class="feed-empty-card">
+                    <div class="feed-empty-icon">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <h3 class="feed-empty-title">No New Posts</h3>
+                    <p class="feed-empty-text">There haven't been any new posts in the last 2 hours. Be the first to share something!</p>
+                </div>`;
             return;
         }
 
-        if (posts.length === 0) {
-            feed.innerHTML = `<div class="p-5 text-center text-muted">No posts found. Start following people!</div>`;
-            return;
-        }
-
-        posts.forEach(post => {
-            feed.innerHTML += createPostHTML(post);
-        });
+        // Render posts
+        feed.innerHTML = posts.map(createPostHTML).join('');
 
         // 3. Handle deep-linking to specific post
         const urlParams = new URLSearchParams(window.location.search);
@@ -413,13 +525,12 @@ async function loadFeed() {
                 }
             }, 500);
         }
-
-        // Fetch counts for all posts
-        posts.forEach(post => updateCommentCount(post._id));
     } catch (err) {
         console.error(err);
-        const loader = document.getElementById('loader');
         if (loader) loader.classList.add('d-none');
+        if (feed.innerHTML === '' || feed.contains(loader)) {
+            feed.innerHTML = `<div class="p-5 text-center text-muted">No posts found or connection error.</div>`;
+        }
     }
 }
 
@@ -482,7 +593,10 @@ function createPostHTML(post) {
                     <span>${post.content}</span>
                 </div>
 
-                <div class="view-comments-link" id="view-all-link-${post._id}" style="display: none;" onclick="loadComments('${post._id}')">
+                <div class="view-comments-link" id="view-all-link-${post._id}" 
+                     style="display: ${post.commentCount > 0 ? 'block' : 'none'};" 
+                     onclick="loadComments('${post._id}')">
+                    ${post.commentCount === 1 ? 'View 1 comment' : `View all ${post.commentCount} comments`}
                 </div>
 
                 <div id="comments-${post._id}" class="comments-section">
@@ -542,6 +656,10 @@ async function updateCommentCount(postId) {
         const countSummaryEl = document.getElementById(`comment-count-summary-${postId}`);
         if (countSummaryEl) countSummaryEl.innerText = comments.length;
 
+        // For grid overlay count if it exists
+        const gridCommentEl = document.getElementById(`comment-count-grid-${postId}`);
+        if (gridCommentEl) gridCommentEl.innerText = comments.length;
+
         return comments;
     } catch (err) {
         console.error(err);
@@ -550,10 +668,79 @@ async function updateCommentCount(postId) {
 }
 
 function prependPost(post) {
-    const feed = document.getElementById('postFeed');
-    feed.insertAdjacentHTML('afterbegin', createPostHTML(post));
+    if (!post) return;
+
+    // Ensure user data is present for immediate rendering
+    if (post && (!post.user || typeof post.user === 'string')) {
+        post.user = currentUser;
+    }
+
+    // 1. Handle Home Feed
+    const homeFeed = document.getElementById('postFeed');
+    if (homeFeed) {
+        // Aggressively remove any empty states/loaders
+        const emptyStateSelectors = ['.feed-empty-card', '.text-muted.p-5', '#loader'];
+        emptyStateSelectors.forEach(sel => {
+            const el = homeFeed.querySelector(sel);
+            if (el) el.remove();
+        });
+
+        // Final check: if feed only contains text or loaders, clear it
+        if (!homeFeed.querySelector('.post-card')) {
+            homeFeed.innerHTML = '';
+        }
+
+        const postHTML = createPostHTML(post);
+        if (postHTML) {
+            homeFeed.insertAdjacentHTML('afterbegin', postHTML);
+        } else {
+            loadFeed(); // Fallback if HTML fails
+        }
+    }
+
+    // 2. Handle Profile Page Feed
+    const profileFeed = document.getElementById('userPosts');
+    if (profileFeed) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const profileUserId = urlParams.get('id') || currentUser?._id || currentUser?.id;
+        const postUserId = post.user?._id || post.user;
+
+        if (profileUserId === postUserId) {
+            const emptySelectors = ['.feed-empty-card', '.col-12.text-center.py-5'];
+            emptySelectors.forEach(sel => {
+                const el = profileFeed.querySelector(sel);
+                if (el) el.remove();
+            });
+
+            if (!profileFeed.querySelector('.grid-post-item')) {
+                profileFeed.innerHTML = '';
+            }
+
+            const gridHTML = `
+                <div class="grid-post-item ratio ratio-1x1 bg-light d-flex align-items-center justify-content-center" onclick="openPostModal('${post._id}')">
+                    ${post.image ?
+                    `<img src="${post.image}" class="w-100 h-100 object-fit-cover">` :
+                    `<div class="p-3 text-center d-flex flex-column align-items-center justify-content-center h-100 w-100">
+                            <p class="small mb-0 text-truncate" style="max-width: 90%; font-size: 12px;">${post.content}</p>
+                         </div>`
+                }
+                    <div class="grid-post-overlay">
+                        <span><i class="bi bi-heart-fill"></i> 0</span>
+                        <span><i class="bi bi-chat-fill"></i> 0</span>
+                    </div>
+                </div>`;
+            profileFeed.insertAdjacentHTML('afterbegin', gridHTML);
+
+            const postCountEls = [document.getElementById('postCount'), document.getElementById('postCountMobile')];
+            postCountEls.forEach(el => {
+                if (el) el.innerText = parseInt(el.innerText || '0') + 1;
+            });
+        }
+    }
+
     updateCommentCount(post._id);
 }
+
 
 // Like functionality
 async function toggleLike(postId) {
@@ -567,14 +754,34 @@ async function toggleLike(postId) {
 
         // Update like UI locally without full reload
         const postCard = document.getElementById(`post-${postId}`);
-        const likeIcon = postCard.querySelector('.post-actions .bi-heart, .post-actions .bi-heart-fill');
-        const likeCount = postCard.querySelector('.post-likes-count span');
+        if (postCard) {
+            const likeIcon = postCard.querySelector('.post-actions .bi-heart, .post-actions .bi-heart-fill');
+            const likeCount = postCard.querySelector('.post-likes-count span');
+            if (likeCount) likeCount.innerText = `${likes.length} ${likes.length === 1 ? 'like' : 'likes'}`;
+            if (likeIcon) {
+                if (likes.includes(currentUser?.id || currentUser?._id)) {
+                    likeIcon.className = 'bi bi-heart-fill text-danger';
+                } else {
+                    likeIcon.className = 'bi bi-heart';
+                    likeIcon.style.color = 'var(--icon-color)';
+                }
+            }
+        }
 
-        likeCount.innerText = `${likes.length} likes`;
-        if (likes.includes(currentUser?.id || currentUser?._id)) {
-            likeIcon.className = 'bi bi-heart-fill';
-        } else {
-            likeIcon.className = 'bi bi-heart';
+        // Update Modal UI if open
+        const modalEl = document.getElementById('postDetailModal');
+        if (modalEl && modalEl.classList.contains('show')) {
+            const modalLikes = modalEl.querySelector('.post-detail-likes');
+            const modalHeart = modalEl.querySelector('.post-detail-actions-icons .bi-heart, .post-detail-actions-icons .bi-heart-fill');
+
+            if (modalLikes) modalLikes.innerText = `${likes.length} ${likes.length === 1 ? 'like' : 'likes'}`;
+            if (modalHeart) {
+                if (likes.includes(currentUser?.id || currentUser?._id)) {
+                    modalHeart.className = 'bi bi-heart-fill text-danger';
+                } else {
+                    modalHeart.className = 'bi bi-heart';
+                }
+            }
         }
     } catch (err) {
         console.error(err);
@@ -632,7 +839,6 @@ async function addComment(postId, content) {
 }
 
 async function deleteComment(postId, commentId) {
-    if (!confirm('Delete this comment?')) return;
     try {
         await fetch(`${API_URL}/posts/comment/${commentId}`, {
             method: 'DELETE',
@@ -645,17 +851,56 @@ async function deleteComment(postId, commentId) {
     }
 }
 
-// Delete Post
+// 🗑️ Unified Delete Post (Instant UI Feedback)
 async function deletePost(postId) {
-    if (!confirm('Are you sure you want to delete this post?')) return;
+
     try {
-        await fetch(`${API_URL}/posts/${postId}`, {
+        const res = await fetch(`${API_URL}/posts/${postId}`, {
             method: 'DELETE',
             headers: { 'x-auth-token': token }
         });
-        document.getElementById(`post-${postId}`).remove();
+
+        if (!res.ok) throw new Error('Failed to delete post');
+
+        // Instant UI Removal
+        const feedPost = document.getElementById(`post-${postId}`);
+        if (feedPost) {
+            feedPost.style.opacity = '0';
+            feedPost.style.transform = 'scale(0.9)';
+            setTimeout(() => feedPost.remove(), 300);
+        }
+
+        const gridPost = document.getElementById(`grid-post-${postId}`);
+        if (gridPost) {
+            gridPost.style.opacity = '0';
+            gridPost.style.transform = 'scale(0.8)';
+            setTimeout(() => gridPost.remove(), 300);
+        }
+
+        // Update stats if on profile
+        const postCountEl = document.getElementById('postCount');
+        const postCountMobileEl = document.getElementById('postCountMobile');
+        if (postCountEl) {
+            const currentCount = parseInt(postCountEl.innerText) || 0;
+            postCountEl.innerText = Math.max(0, currentCount - 1);
+        }
+        if (postCountMobileEl) {
+            const currentCount = parseInt(postCountMobileEl.innerText) || 0;
+            postCountMobileEl.innerText = Math.max(0, currentCount - 1);
+        }
+
+        // Close modal if open
+        const modalEl = document.getElementById('postDetailModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+        }
+
+
+
     } catch (err) {
-        console.error(err);
+        console.error('Delete error:', err);
+        Toast.error('Error deleting post');
     }
 }
 
@@ -708,7 +953,9 @@ async function loadProfile() {
 
 async function loadUserPosts(userId) {
     try {
-        const res = await fetch(`${API_URL}/posts/user/${userId}`);
+        const res = await fetch(`${API_URL}/posts/user/${userId}`, {
+            headers: token ? { 'x-auth-token': token } : {}
+        });
         if (!res.ok) throw new Error('Failed to load user posts');
         const posts = await res.json();
         const container = document.getElementById('userPosts');
@@ -719,12 +966,21 @@ async function loadUserPosts(userId) {
         if (document.getElementById('postCountMobile')) document.getElementById('postCountMobile').innerText = posts.length;
 
         if (posts.length === 0) {
-            container.innerHTML = `<div class="col-12 text-center py-5 text-muted"><i class="bi bi-camera fs-1 d-block mb-3"></i>No posts yet</div>`;
+            container.innerHTML = `
+                <div class="grid-empty-state-wrapper" style="grid-column: 1 / -1; width: 100%;">
+                    <div class="feed-empty-card" style="margin-top: 0; border: none; background: transparent; padding-top: 0;">
+                        <div class="feed-empty-icon">
+                            <i class="bi bi-camera"></i>
+                        </div>
+                        <h3 class="feed-empty-title">No Posts Yet</h3>
+                        <p class="feed-empty-text">When this user shares photos, they will appear here.</p>
+                    </div>
+                </div>`;
             return;
         }
 
         container.innerHTML = posts.map(post => `
-            <div class="grid-post-item ratio ratio-1x1 bg-light d-flex align-items-center justify-content-center" onclick="openPostModal('${post._id}')">
+            <div id="grid-post-${post._id}" class="grid-post-item ratio ratio-1x1 bg-light d-flex align-items-center justify-content-center" onclick="openPostModal('${post._id}')">
                 ${post.image ?
                 `<img src="${post.image}" class="w-100 h-100 object-fit-cover">` :
                 `<div class="p-3 text-center d-flex flex-column align-items-center justify-content-center h-100 w-100">
@@ -733,7 +989,7 @@ async function loadUserPosts(userId) {
             }
                 <div class="grid-post-overlay">
                     <span><i class="bi bi-heart-fill"></i> ${post.likes.length}</span>
-                    <span><i class="bi bi-chat-fill"></i> ${post.comments ? post.comments.length : 0}</span>
+                    <span><i class="bi bi-chat-fill"></i> <span id="comment-count-grid-${post._id}">${post.commentCount || 0}</span></span>
                 </div>
             </div>
         `).join('');
@@ -746,7 +1002,6 @@ async function loadUserPosts(userId) {
 async function openPostModal(postId) {
     const modalEl = document.getElementById('postDetailModal');
     if (!modalEl) {
-        // Fallback to separate page if modal doesn't exist on this page
         window.location.href = `/post.html?id=${postId}`;
         return;
     }
@@ -754,51 +1009,87 @@ async function openPostModal(postId) {
     const contentEl = document.getElementById('postDetailContent');
     contentEl.innerHTML = '<div class="p-5 text-center w-100"><div class="spinner-border text-primary"></div></div>';
 
-    const modal = new bootstrap.Modal(modalEl);
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     modal.show();
 
+    // Close on click outside (backdrop)
+    modalEl.onclick = (e) => {
+        if (e.target === modalEl) modal.hide();
+    };
+
     try {
-        const res = await fetch(`${API_URL}/posts/${postId}`);
+        const res = await fetch(`${API_URL}/posts/${postId}`, {
+            headers: token ? { 'x-auth-token': token } : {}
+        });
         if (!res.ok) throw new Error('Post not found');
         const post = await res.json();
 
-        const isLiked = post.likes.includes(currentUser?.id || currentUser?._id);
+        const postAuthorId = post.user._id || post.user.id || post.user;
+        const currentUserId = currentUser?.id || currentUser?._id;
+        const isOwner = postAuthorId === currentUserId;
 
         contentEl.innerHTML = `
-            <div class="post-detail-image-side">
-                ${post.image ? `<img src="${post.image}" alt="Post content">` : `<div class="text-white p-4 text-center">${post.content}</div>`}
-            </div>
-            <div class="post-detail-info-side">
-                <div class="post-detail-header">
-                    <img src="${post.user.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" 
-                         class="rounded-circle me-3" width="32" height="32" style="object-fit:cover;">
-                    <span class="fw-bold" style="font-size: 0.9rem;">${post.user.username}</span>
+            <div class="post-detail-body-container">
+                <!-- Left: Image -->
+                <div class="post-detail-image-side">
+                    ${post.image ? `
+                        <div class="post-detail-image-blur" style="background-image: url('${post.image}')"></div>
+                        <img src="${post.image}" alt="Post content">
+                    ` : `
+                        <div class="text-white p-4 text-center d-flex align-items-center justify-content-center h-100">${post.content}</div>
+                    `}
                 </div>
-                
-                <div class="post-detail-comments" id="modalCommentList">
-                    <div class="mb-3" style="font-size: 0.9rem;">
-                        <strong>${post.user.username}</strong> ${post.content}
+
+                <!-- Right: Info/Comments -->
+                <div class="post-detail-info-side">
+                    <div class="post-detail-header">
+                        <div class="d-flex align-items-center">
+                            <img src="${post.user.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" 
+                                 class="rounded-circle me-3" width="32" height="32" style="object-fit:cover;">
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold" style="font-size: 14px; color: var(--text-main); line-height: 1.2;">${post.user.username}</span>
+                                <span class="text-muted" style="font-size: 11px;">${new Date(post.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3 align-items-center">
+                            ${isOwner ? `
+                                <button class="btn btn-sm text-danger p-0" onclick="deletePost('${post._id}')">
+                                    <i class="bi bi-trash3" style="font-size: 1.1rem;"></i>
+                                </button>
+                            ` : ''}
+                            <button type="button" class="btn-close-custom-modal" data-bs-dismiss="modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div id="modalFullComments">
-                        <div class="text-center p-3"><div class="spinner-border spinner-border-sm text-muted"></div></div>
+
+                    <div class="post-detail-comments-scroll">
+                        <!-- Caption (Always first, now without redundant profile info) -->
+                        <div class="mb-3 px-3">
+                            <div style="font-size: 14px; line-height: 1.4; color: var(--text-main);">${post.content}</div>
+                        </div>
+                        <div id="modalCommentsList" class="px-3">
+                            <!-- Comments will be loaded here -->
+                        </div>
                     </div>
-                </div>
-                
-                <div class="post-detail-footer">
-                    <div class="d-flex gap-3 mb-2 fs-4">
-                        <i class="bi ${isLiked ? 'bi-heart-fill text-danger' : 'bi-heart'}" style="cursor:pointer" onclick="toggleLike('${post._id}')"></i>
-                        <i class="bi bi-chat" style="cursor:pointer"></i>
-                        <i class="bi bi-send ms-auto" style="cursor:pointer" onclick="openShareModal('${post._id}')"></i>
+
+                    <div class="post-detail-actions">
+                        <div class="post-detail-actions-icons">
+                            <i class="bi ${post.likes.includes(currentUserId) ? 'bi-heart-fill text-danger' : 'bi-heart'}" onclick="toggleLike('${post._id}')"></i>
+                            <i class="bi bi-chat" onclick="document.getElementById('modalCommentInput').focus()"></i>
+                            <i class="bi bi-send" onclick="openShareModal('${post._id}')"></i>
+                        </div>
+                        <div class="post-detail-likes">${post.likes.length} ${post.likes.length === 1 ? 'like' : 'likes'}</div>
+                        <div class="post-detail-date">${new Date(post.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
                     </div>
-                    <div class="fw-bold mb-1" style="font-size: 0.9rem;">${post.likes.length} likes</div>
-                    <div class="text-muted" style="font-size: 0.7rem;">${new Date(post.createdAt).toLocaleDateString()}</div>
-                    
-                    <div class="mt-3 border-top pt-3">
-                        <div class="input-group">
-                            <input type="text" class="form-control border-0 p-0 shadow-none" 
-                                   placeholder="Add a comment..." id="modalCommentInput" style="font-size: 0.9rem;">
-                            <button class="btn btn-link text-primary fw-bold text-decoration-none p-0" 
-                                    onclick="submitModalComment('${post._id}')">Post</button>
+
+                    <div class="post-detail-comment-input-area p-3">
+                        <div class="d-flex align-items-center">
+                            <input type="text" id="modalCommentInput" class="form-control" 
+                                   placeholder="Add a comment..." 
+                                   onkeypress="if(event.key==='Enter') submitModalComment('${post._id}')">
+                            <button class="btn btn-link text-primary text-decoration-none fw-bold p-0 ms-2" 
+                                    onclick="submitModalComment('${post._id}')" style="font-size: 14px;">Post</button>
                         </div>
                     </div>
                 </div>
@@ -807,36 +1098,38 @@ async function openPostModal(postId) {
 
         loadModalComments(postId);
 
-        // Bind Enter key
-        document.getElementById('modalCommentInput').onkeypress = (e) => {
-            if (e.key === 'Enter') submitModalComment(post._id);
-        };
-
     } catch (err) {
         console.error(err);
-        contentEl.innerHTML = '<div class="p-5 text-center w-100">Failed to load post</div>';
+        contentEl.innerHTML = '<div class="p-5 text-center w-100 text-white">Failed to load post</div>';
     }
 }
+
 
 async function loadModalComments(postId) {
     try {
         const res = await fetch(`${API_URL}/posts/${postId}/comments`);
         const comments = await res.json();
-        const list = document.getElementById('modalFullComments');
+        const list = document.getElementById('modalCommentsList');
         if (!list) return;
 
         if (comments.length === 0) {
-            list.innerHTML = '<div class="text-center text-muted small py-3">No comments yet</div>';
+            list.innerHTML = `
+                <div class="text-center py-5 opacity-50">
+                    <i class="bi bi-chat-dots mb-2 d-inline-block" style="font-size: 2rem;"></i>
+                    <div style="font-size: 0.8rem;">No comments yet</div>
+                </div>`;
             return;
         }
 
         list.innerHTML = comments.map(c => `
-            <div class="mb-3 d-flex align-items-start" style="font-size: 0.85rem;">
+            <div class="d-flex align-items-start mb-1">
                 <img src="${c.user.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" 
-                     class="rounded-circle me-2" width="28" height="28" style="object-fit:cover;">
-                <div>
-                    <strong>${c.user.username}</strong> ${c.content}
-                    <div class="text-muted mt-1" style="font-size: 0.7rem;">${new Date(c.createdAt).toLocaleDateString()}</div>
+                     class="rounded-circle me-3" width="32" height="32" style="object-fit:cover; cursor:pointer;"
+                     onclick="window.location.href='/profile.html?id=${c.user._id}'">
+                <div style="font-size: 14px;">
+                    <span class="fw-bold me-2" onclick="window.location.href='/profile.html?id=${c.user._id}'" style="cursor:pointer;">${c.user.username}</span>
+                    <span style="line-height: 1.4;">${c.content}</span>
+                    <div class="text-muted mt-1" style="font-size: 11px;">${getTimeAgo(new Date(c.createdAt))}</div>
                 </div>
             </div>
         `).join('');
@@ -1023,6 +1316,7 @@ function openEditProfileModal() {
 }
 
 async function handleSaveProfile() {
+    const btn = document.getElementById('saveProfileBtn');
     const bio = document.getElementById('editBio').value;
     const username = document.getElementById('editUsername').value;
     const fileInput = document.getElementById('profilePicFile');
@@ -1030,11 +1324,19 @@ async function handleSaveProfile() {
     const formData = new FormData();
     formData.append('bio', bio);
     formData.append('username', username);
-    if (fileInput.files[0]) {
+
+    if (croppedBlob) {
+        formData.append('profilePic', croppedBlob, 'profile.jpg');
+    } else if (fileInput.files[0]) {
         formData.append('profilePic', fileInput.files[0]);
     }
 
     try {
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+        }
+
         const res = await fetch(`${API_URL}/users/profile`, {
             method: 'PUT',
             headers: {
@@ -1054,8 +1356,18 @@ async function handleSaveProfile() {
 
         const modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
         if (modal) modal.hide();
+
+        // Clear cropped blob for next time
+        croppedBlob = null;
+        Toast.success('Profile updated successfully!');
     } catch (err) {
         console.error(err);
+        Toast.error('Failed to update profile');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'Save Changes';
+        }
     }
 }
 
@@ -1063,7 +1375,17 @@ async function handleSaveProfile() {
 let allFollowers = [];
 async function openShareModal(postId) {
     if (!token) return Toast.error('Please login to share posts');
-    const modal = new bootstrap.Modal(document.getElementById('shareModal'));
+
+    // Automatically close Post Detail Modal if it's open
+    const postDetailModalEl = document.getElementById('postDetailModal');
+    if (postDetailModalEl) {
+        const postDetailModal = bootstrap.Modal.getInstance(postDetailModalEl);
+        if (postDetailModal) postDetailModal.hide();
+    }
+
+    const shareModalEl = document.getElementById('shareModal');
+    if (!shareModalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(shareModalEl);
     const listEl = document.getElementById('shareFollowersList');
     listEl.innerHTML = '<div class="p-4 text-center"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
     modal.show();
@@ -1098,14 +1420,12 @@ function renderShareList(postId, followers) {
     }
 
     listEl.innerHTML = followers.map(f => `
-        <div class="list-group-item border-0 d-flex align-items-center justify-content-between p-3 share-item" onclick="shareWithUser('${postId}', '${f._id || f.id}', '${f.username}')">
-            <div class="d-flex align-items-center">
-                <img src="${f.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="rounded-circle me-3" width="44" height="44" style="object-fit: cover;">
-                <span class="fw-bold" style="font-size: 0.9rem;">${f.username}</span>
+        <div class="share-item" onclick="shareWithUser('${postId}', '${f._id || f.id}', '${f.username}')">
+            <div class="share-user-info">
+                <img src="${f.profilePic || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="share-user-avatar">
+                <span class="share-username">${f.username}</span>
             </div>
-            <button class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-bold" 
-                    id="share-btn-${f._id || f.id}" 
-                    style="font-size: 0.8rem; height: 32px; min-width: 60px;">
+            <button class="share-send-btn shadow-sm" id="share-btn-${f._id || f.id}">
                 Send
             </button>
         </div>
@@ -1117,10 +1437,10 @@ async function shareWithUser(postId, userId, username) {
     if (ev) ev.stopPropagation();
 
     const btn = document.getElementById(`share-btn-${userId}`);
-    if (!btn || btn.classList.contains('share-btn-sent')) return;
+    if (!btn || btn.classList.contains('sent')) return;
 
     btn.innerText = 'Sent';
-    btn.classList.add('share-btn-sent');
+    btn.classList.add('sent');
     btn.disabled = true;
 
     try {
@@ -1133,19 +1453,19 @@ async function shareWithUser(postId, userId, username) {
             body: JSON.stringify({
                 receiverId: userId,
                 postId: postId,
-                text: `Shared a post by ${username}`
+                text: ''
             })
         });
 
         if (!res.ok) {
             btn.innerText = 'Error';
-            btn.classList.remove('share-btn-sent');
+            btn.classList.remove('sent');
             btn.disabled = false;
         }
     } catch (err) {
         console.error(err);
         btn.innerText = 'Error';
-        btn.classList.remove('share-btn-sent');
+        btn.classList.remove('sent');
         btn.disabled = false;
     }
 }
@@ -1174,11 +1494,16 @@ async function handleAccountDeletion() {
         });
 
         if (res.ok) {
-            Toast.success('Account deleted successfully');
+
+
+            // Add smooth fade out transition
+            document.body.style.transition = 'opacity 1s ease';
+            document.body.style.opacity = '0';
+
             setTimeout(() => {
                 localStorage.clear();
-                window.location.href = '/login.html';
-            }, 2000);
+                window.location.href = '/';
+            }, 1000);
         } else {
             const data = await res.json();
             Toast.error(data.msg || 'Failed to delete account');
@@ -1387,95 +1712,89 @@ function initPasswordValidation() {
         if (isValid) {
             rule.element.classList.remove('text-muted', 'text-danger');
             rule.element.classList.add('text-success');
-            icon.className = 'bi bi-check-circle-fill me-2 rule-icon text-success';
+            icon.className = 'bi bi-check-circle-fill me-2 rule-icon text-success animate-pop';
         } else {
-            rule.element.classList.remove('text-muted', 'text-success');
-            rule.element.classList.add('text-danger');
-            icon.className = 'bi bi-x-circle me-2 rule-icon text-danger';
+            rule.element.classList.remove('text-success');
+            rule.element.classList.add('text-muted');
+            icon.className = 'bi bi-circle me-2 rule-icon';
         }
         return isValid ? 1 : 0;
     }
 
-    function resetRules() {
-        Object.values(rules).forEach(rule => {
-            if (rule.element) {
-                const icon = rule.element.querySelector('i');
-                rule.element.classList.remove('text-success', 'text-danger');
-                rule.element.classList.add('text-muted');
-                icon.className = 'bi bi-circle me-2 rule-icon';
-            }
-        });
-    }
-
     function checkPassword(value) {
         if (!value) {
-            validationBox.style.display = 'none';
-            resetRules();
+            validationBox.style.maxHeight = '0';
+            validationBox.style.opacity = '0';
+            validationBox.style.marginTop = '0';
+            Object.values(rules).forEach(r => updateRule(r, false));
             if (submitBtn) submitBtn.disabled = true;
             return;
         }
 
-        // validationBox.style.display = 'block'; // Moved logic
+        validationBox.style.display = 'block';
+        validationBox.style.maxHeight = '200px';
+        validationBox.style.opacity = '1';
+        validationBox.style.marginTop = '1rem';
+        validationBox.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
 
         let validCount = 0;
-
-        // Check all rules
         for (const key in rules) {
             const isValid = rules[key].regex.test(value);
             validCount += updateRule(rules[key], isValid);
         }
 
-        // Visibility Logic (Instant Hide)
-        if (validCount === 3) {
-            validationBox.style.display = 'none';
-        } else {
-            validationBox.style.display = 'block';
-        }
-
-        // Strength Calculation
+        // Strength UI
         let strength = 'Weak';
-        let colorClass = 'bg-danger'; // Red
-        let width = '10%';
+        let color = '#ff4d4d';
+        let width = '20%';
 
         if (validCount === 3) {
             strength = 'Strong';
-            colorClass = 'bg-success'; // Green
+            color = '#00c851';
             width = '100%';
+            // Auto hide rules when strong
+            setTimeout(() => {
+                if (rules.length.regex.test(passwordInput.value) &&
+                    rules.upper.regex.test(passwordInput.value) &&
+                    rules.lower.regex.test(passwordInput.value)) {
+                    validationBox.style.maxHeight = '40px'; // Keep strength bar visible but hide rules
+                    const ruleList = validationBox.querySelector('ul');
+                    if (ruleList) {
+                        ruleList.style.opacity = '0';
+                        ruleList.style.pointerEvents = 'none';
+                    }
+                }
+            }, 500);
         } else if (validCount === 2) {
             strength = 'Medium';
-            colorClass = 'bg-warning'; // Orange
-            width = '66%';
-        } else if (validCount >= 1) {
-            width = '33%';
+            color = '#ffbb33';
+            width = '60%';
+            const ruleList = validationBox.querySelector('ul');
+            if (ruleList) {
+                ruleList.style.opacity = '1';
+                ruleList.style.pointerEvents = 'all';
+            }
+        } else {
+            const ruleList = validationBox.querySelector('ul');
+            if (ruleList) {
+                ruleList.style.opacity = '1';
+                ruleList.style.pointerEvents = 'all';
+            }
         }
 
         if (strengthText) {
             strengthText.innerText = strength;
-            strengthText.className = 'strength-value fw-bold';
-            if (strength === 'Strong') strengthText.classList.add('text-success');
-            else if (strength === 'Medium') strengthText.classList.add('text-warning');
-            else strengthText.classList.add('text-danger');
+            strengthText.style.color = color;
         }
-
         if (strengthBar) {
-            strengthBar.className = 'strength-bar-fill';
-            strengthBar.classList.remove('bg-danger', 'bg-warning', 'bg-success', 'bg-weak', 'bg-medium', 'bg-strong');
-            strengthBar.classList.add(colorClass);
             strengthBar.style.width = width;
+            strengthBar.style.backgroundColor = color;
+            strengthBar.style.boxShadow = `0 0 8px ${color}44`;
         }
 
-        // Button Logic
-        // Button Logic: Enable ONLY if all 3 rules pass
-        if (submitBtn) {
-            submitBtn.disabled = (validCount < 3);
-        }
+        if (submitBtn) submitBtn.disabled = (validCount < 3);
     }
 
-    passwordInput.addEventListener('input', (e) => {
-        checkPassword(e.target.value);
-    });
-
-    passwordInput.addEventListener('focus', () => {
-        if (passwordInput.value) checkPassword(passwordInput.value);
-    });
+    passwordInput.addEventListener('input', (e) => checkPassword(e.target.value));
+    passwordInput.addEventListener('focus', () => { if (passwordInput.value) checkPassword(passwordInput.value); });
 }

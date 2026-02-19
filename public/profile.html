@@ -8,7 +8,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Cropper.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 </head>
 
 <body>
@@ -37,6 +40,9 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/"><i class="bi bi-house-door fs-5"></i></a>
                     </li>
+                    <li class="nav-item ms-2">
+                        <a class="nav-link fs-6" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a>
+                    </li>
                     <li class="nav-item ms-3">
                         <button class="btn btn-outline-danger btn-sm" id="logoutBtn">Logout</button>
                     </li>
@@ -54,6 +60,9 @@
                 <a class="nav-link" href="/chat.html">
                     <i class="bi bi-chat-dots fs-4"></i>
                 </a>
+                <a class="nav-link me-2" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">
+                    <i class="bi bi-info-circle fs-4"></i>
+                </a>
             </div>
         </div>
     </nav>
@@ -69,7 +78,7 @@
 
     <div class="container mt-4 pt-md-4">
         <!-- Profile Header Section -->
-        <div class="profile-header-section mb-5">
+        <div class="profile-header-section">
             <div class="row align-items-center">
                 <div class="col-4 col-md-3 text-center">
                     <div class="profile-img-wrapper">
@@ -119,7 +128,7 @@
         </div>
 
         <!-- Posts Tab Section -->
-        <div class="profile-tabs mt-4">
+        <div class="profile-tabs mt-0">
             <div class="profile-tab active px-2">
                 <i class="bi bi-grid-3x3 me-2"></i> POSTS
             </div>
@@ -144,10 +153,10 @@
             <div class="modal-content edit-modal-premium">
                 <!-- Header -->
                 <div class="edit-profile-header">
-                    <div style="width: 20px;"></div> <!-- Spacer -->
+                    <div style="width: 24px;"></div> <!-- Left Spacer for center title -->
                     <h5 class="edit-profile-title">Edit Profile</h5>
                     <button type="button" class="btn-close-custom" data-bs-dismiss="modal">
-                        <i class="bi bi-x-lg"></i>
+                        <i class="bi bi-x"></i>
                     </button>
                 </div>
 
@@ -155,7 +164,7 @@
                     <!-- Profile Picture Section -->
                     <div class="edit-section">
                         <div class="profile-pic-container-minimal">
-                            <img id="editProfilePreview" src="" class="profile-pic-minimal">
+                            <img id="editProfilePreview" src="" class="profile-pic-minimal border">
                             <input type="file" id="profilePicFile" class="d-none" accept="image/*">
                             <button class="btn-change-photo-text"
                                 onclick="document.getElementById('profilePicFile').click()">
@@ -180,7 +189,7 @@
                     <!-- Danger Zone Section -->
                     <div class="edit-section" style="border-bottom: none;">
                         <div class="danger-section">
-                            <p class="danger-text-small">Danger Zone</p>
+                            <h6 class="danger-text-small">Danger Zone</h6>
                             <button class="btn-delete-minimal" data-bs-toggle="modal"
                                 data-bs-target="#deleteAccountModal">
                                 Delete Account
@@ -237,6 +246,39 @@
         </div>
     </div>
 
+    <!-- Share Post Modal -->
+    <div class="modal fade" id="shareModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content share-modal-content border-0 shadow-lg">
+                <!-- Header -->
+                <div class="share-header">
+                    <div style="width: 24px;"></div>
+                    <h5 class="share-title">Share Post</h5>
+                    <button type="button" class="share-close-btn" data-bs-dismiss="modal">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+
+                <!-- Search -->
+                <div class="share-search-container">
+                    <span class="share-to-label">TO:</span>
+                    <input type="text" class="form-control share-search-input shadow-none" placeholder="Search..."
+                        id="shareSearch">
+                </div>
+
+                <!-- Followers List -->
+                <div id="shareFollowersList" class="share-list">
+                    <!-- Dynamic followers list here -->
+                </div>
+
+                <!-- Footer -->
+                <div class="share-footer">
+                    <button class="share-done-btn" data-bs-dismiss="modal">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Create Post Modal -->
     <div class="modal fade create-post-modal" id="createPostModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -260,9 +302,9 @@
                         </div>
                         <div class="d-flex justify-content-center">
                             <input type="file" id="postImageFile" class="d-none" accept="image/*">
-                            <button class="btn btn-outline-primary rounded-pill px-4"
+                            <button class="btn btn-outline-primary rounded-pill px-4 fw-bold"
                                 onclick="document.getElementById('postImageFile').click()">
-                                <i class="bi bi-camera me-2"></i>Select Photo
+                                <i class="bi bi-camera me-2"></i>Select from Device
                             </button>
                         </div>
                     </div>
@@ -278,9 +320,50 @@
     <div class="modal fade post-detail-modal" id="postDetailModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <button type="button" class="post-detail-close" data-bs-dismiss="modal">&times;</button>
+
                 <div class="post-detail-body shadow-lg" id="postDetailContent">
                     <!-- Dynamic content injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Crop Modal (Professional Post/Profile Adjuster) -->
+    <div class="modal fade" id="cropModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg"
+                style="border-radius: 12px; overflow: hidden; background: var(--card-bg);">
+                <div class="modal-header border-bottom py-2 d-flex justify-content-between align-items-center">
+                    <button type="button" class="btn btn-link text-decoration-none text-dark fw-semibold p-0"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <h6 class="modal-title fw-bold mb-0">Adjust Photo</h6>
+                    <button id="applyCropBtn"
+                        class="btn btn-link text-decoration-none text-primary fw-bold p-0">Done</button>
+                </div>
+
+                <div class="modal-body p-0 bg-black d-flex flex-column align-items-center justify-content-center"
+                    style="min-height: 420px; max-height: 70vh;">
+                    <div class="cropper-wrapper w-100 h-100">
+                        <img id="imageToCrop" src="" style="max-width: 100%; display: block;">
+                    </div>
+                </div>
+
+                <div class="modal-footer flex-column p-0 border-top bg-white">
+                    <!-- Ratio Selectors (Post Mode) -->
+                    <div class="d-flex w-100 border-bottom ratio-controls-h" id="postRatioControls">
+                        <button class="ratio-btn active" data-ratio="1">1:1</button>
+                        <button class="ratio-btn" data-ratio="0.8">4:5</button>
+                        <button class="ratio-btn" data-ratio="1.77">16:9</button>
+                        <button class="ratio-btn" data-ratio="NaN">Free</button>
+                    </div>
+
+                    <!-- Zoom Control -->
+                    <div class="p-3 w-100 d-flex align-items-center gap-3">
+                        <i class="bi bi-aspect-ratio text-muted"></i>
+                        <input type="range" class="form-range flex-grow-1" id="cropZoomRange" min="0" max="1"
+                            step="0.01" value="0">
+                        <i class="bi bi-zoom-in text-muted"></i>
+                    </div>
                 </div>
             </div>
         </div>
@@ -291,11 +374,91 @@
         <p class="footer-text">
             © 2026 MiniInsta. Designed & Developed by
             <a href="https://github.com/SantoshDapkar" target="_blank" rel="noopener noreferrer"
-                class="footer-link">Santosh Dapkar</a>.
+                class="footer-link">Santosh Dapkar🖤</a>
         </p>
     </footer>
 
+
+    <!-- About Modal - Premium Branded Design -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered about-modal-dialog">
+            <div class="modal-content about-modal-content">
+                <!-- Close Button -->
+                <button type="button" class="about-modal-close" data-bs-dismiss="modal" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
+                <!-- Header Section with Brand Gradient -->
+                <div class="about-modal-header">
+                    <div class="about-brand-logo">
+                        <i class="bi bi-intersect"></i>
+                    </div>
+                    <h2 class="about-brand-name">MiniInsta</h2>
+                    <p class="about-brand-version">Version 1.0.0</p>
+                </div>
+
+                <!-- Modal Body Content -->
+                <div class="modal-body about-modal-body">
+                    <!-- Developer Profile Section -->
+                    <div class="about-developer-card">
+                        <div class="about-developer-avatar">
+                            <div class="about-avatar-initial">S</div>
+                        </div>
+                        <div class="about-developer-info">
+                            <h3 class="about-developer-name">Santosh Dapkar</h3>
+                            <p class="about-developer-title">Full Stack Developer</p>
+                        </div>
+                    </div>
+
+                    <!-- About Me Section -->
+                    <div class="about-content-section">
+                        <h4 class="about-section-title"><i class="bi bi-person-badge-fill"></i> About Me</h4>
+                        <p class="about-section-text">
+                            Passionate full-stack developer specializing in modern MERN stack applications.
+                            MiniInsta showcases my dedication to high-performance, beautiful UI, and seamless user
+                            experiences.
+                        </p>
+                    </div>
+
+                    <!-- Connect Section -->
+                    <div class="about-content-section">
+                        <h4 class="about-section-title"><i class="bi bi-link-45deg"></i> Connect With Me</h4>
+                        <div class="about-social-cards">
+                            <a href="https://github.com/SantoshDapkar" target="_blank" rel="noopener noreferrer"
+                                class="about-social-card about-social-github">
+                                <div class="about-social-icon"><i class="bi bi-github"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">GitHub</span>
+                                    <span class="about-social-handle">@SantoshDapkar</span>
+                                </div>
+                            </a>
+
+                            <a href="https://www.linkedin.com/in/santosh-dapkar-508886277" target="_blank"
+                                rel="noopener noreferrer" class="about-social-card about-social-linkedin">
+                                <div class="about-social-icon"><i class="bi bi-linkedin"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">LinkedIn</span>
+                                    <span class="about-social-handle">SantoshDapkar</span>
+                                </div>
+                            </a>
+
+                            <a href="https://www.instagram.com/er_santosh_dapkar" target="_blank"
+                                rel="noopener noreferrer" class="about-social-card about-social-instagram">
+                                <div class="about-social-icon"><i class="bi bi-instagram"></i></div>
+                                <div class="about-social-info">
+                                    <span class="about-social-label">Instagram</span>
+                                    <span class="about-social-handle">@er_santosh</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
     <script src="/js/toast.js"></script>
     <script src="/js/app.js"></script>
 </body>
